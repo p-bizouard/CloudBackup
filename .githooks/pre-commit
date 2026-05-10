@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Pre-commit hook: php-cs-fixer, phpstan and rector, all read-only, on the staged
+# PHP files that each tool checks in CI (same configuration, same paths).
+# Never rewrites nor re-stages a file: on a failure, fix and stage it yourself.
+# Runs in the project's PHP container; skipped with a warning when it is not running.
+
+set -euo pipefail
+
+SERVICE=php
+
+STAGED=()
+while IFS= read -r line; do
+    [ -n "${line}" ] && STAGED+=("${line}")
+done < <(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
+
+if [ ${#STAGED[@]} -eq 0 ]; then
+    exit 0
+fi
+
+# Keeps the files under the given directories (the paths a tool's configuration covers).
+under() {
+    local file dir
+    for file in "${STAGED[@]}"; do
+        for dir in "$@"; do
+            case "${file}" in "${dir}"/*) echo "${file}"; break ;; esac
+        done
+    done
+}
+
+# php-cs-fixer and rector cover src/ (.php-cs-fixer.dist.php, rector.php),
+# phpstan covers bin/, config/, public/, src/ and tests/ (phpstan.neon.dist).
+SRC=()
+while IFS= read -r line; do SRC+=("${line}"); done < <(under src)
+ANALYSED=()
+while IFS= read -r line; do ANALYSED+=("${line}"); done < <(under bin config public src tests)
+
+if [ ${#ANALYSED[@]} -eq 0 ]; then
+    exit 0
+fi
+
+if [ -f /.dockerenv ]; then
+    runner=(env)
+elif command -v docker >/dev/null 2>&1 \
+    && docker compose ps --services --filter status=running 2>/dev/null | grep -qx "${SERVICE}"; then
+    runner=(docker compose exec -T "${SERVICE}")
+else
+    echo "[pre-commit] '${SERVICE}' container not running: PHP checks skipped (CI runs them)" >&2
+    exit 0
+fi
+
+run() { "${runner[@]}" "$@"; }
+
+if [ ${#SRC[@]} -gt 0 ]; then
+    echo "[pre-commit] php-cs-fixer (${#SRC[@]} file(s))"
+    run vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php --using-cache=no -- "${SRC[@]}"
+fi
+
+echo "[pre-commit] phpstan (${#ANALYSED[@]} file(s))"
+run vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress --memory-limit=1G -- "${ANALYSED[@]}"
+
+if [ ${#SRC[@]} -gt 0 ]; then
+    echo "[pre-commit] rector (${#SRC[@]} file(s))"
+    run vendor/bin/rector process --dry-run --no-progress-bar -- "${SRC[@]}"
+fi
+
+echo "[pre-commit] ok"

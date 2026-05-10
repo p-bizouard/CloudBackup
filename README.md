@@ -56,6 +56,17 @@ docker-compose exec php bin/console doctrine:migrations:migrate
 docker-compose exec php bin/console hautelook:fixtures:load --env=dev
 ```
 
+## Git hooks
+
+Versioned hooks live in `.githooks/`. Enable them once per clone (this replaces any `core.hooksPath` you already set):
+
+```shell
+git config core.hooksPath .githooks
+```
+
+-   `pre-commit` runs php-cs-fixer, phpstan and rector on the staged PHP files, read-only and on the same paths as CI. It never rewrites a file: fix what it reports, stage it, commit again. It is skipped when the `php` container is not running.
+-   `commit-msg` enforces [Conventional Commits](https://www.conventionalcommits.org/) on the subject line (merge, revert and fixup messages pass).
+
 ## Development environment
 
 ### Launch the development environment
