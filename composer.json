@@ -113,7 +113,10 @@
         "post-update-cmd": [
             "@auto-scripts"
         ],
-        "workflow-dump": "php bin/console workflow:dump backup | dot -Tsvg -o doc/graph.svg"
+        "workflow-dump": "php bin/console workflow:dump backup | dot -Tsvg -o doc/graph.svg",
+        "test": "phpunit",
+        "test:coverage": "phpunit --coverage-text",
+        "test:coverage:html": "phpunit --coverage-html var/coverage"
     },
     "extra": {
         "symfony": {
