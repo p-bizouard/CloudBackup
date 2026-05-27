@@ -118,7 +118,7 @@ final class BackupConfigurationFactory extends PersistentProxyObjectFactory
             'name' => self::faker()->unique()->word(),
             'type' => BackupConfiguration::TYPE_RCLONE,
             'periodicity' => BackupConfiguration::PERIODICITY_DAILY,
-            'storage' => StorageFactory::new(),
+            'storage' => StorageFactory::new()->rclone(),
             'osInstance' => OSInstanceFactory::new(),
             'keepDaily' => 7,
             'keepWeekly' => 4,
