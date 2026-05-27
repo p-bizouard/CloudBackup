@@ -1,0 +1,6 @@
+monolog:
+    handlers:
+        database:
+            type: 'null'
+            level: debug
+            channels: ['database']
