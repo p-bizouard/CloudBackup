@@ -33,19 +33,47 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: db_test
+          POSTGRES_PASSWORD: db_test
+          POSTGRES_DB: db_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U db_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: test
+      # The test kernel appends "_test" to the database name.
+      DATABASE_URL: "postgresql://db_test:db_test@127.0.0.1:5432/db?serverVersion=16&charset=utf8"
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
           coverage: pcov
-          extensions: gd
+          extensions: gd, pdo_pgsql
           tools: composer:v2
 
       - name: Install Composer dependencies
         uses: ramsey/composer-install@v3
         with:
           composer-options: "--prefer-dist --ansi --no-progress"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Build front-end assets
+        run: |
+          npm ci
+          npm run build
 
       - name: Run PHPUnit with coverage
         run: |
@@ -54,6 +82,9 @@ jobs:
             --coverage-clover=coverage.clover.xml \
             --coverage-text=coverage.txt \
             --log-junit=junit.xml
+
+      - name: Enforce coverage floor
+        run: php bin/coverage-floor.php coverage.clover.xml 70
 
       - name: Coverage summary (markdown)
         uses: irongut/CodeCoverageSummary@v1.3.0
