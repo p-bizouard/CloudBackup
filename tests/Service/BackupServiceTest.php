@@ -10,6 +10,7 @@ use App\Entity\BackupConfiguration;
 use App\Repository\BackupRepository;
 use App\Service\BackupService;
 use Doctrine\ORM\EntityManagerInterface;
+use DateTime;
 use Exception;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Workflow\Marking;
@@ -246,5 +247,145 @@ final class BackupServiceTest extends TestCase
         )->performBackup($configuration);
 
         self::assertContains('failed', $applied, 'workflow must transition to failed on exception');
+    }
+    /** @var list<array{Backup, string}> */
+    private array $applied = [];
+
+    /** @var list<Backup> */
+    private array $persisted = [];
+
+    /**
+     * A workflow that allows the given transitions and records every applied one, with its backup.
+     *
+     * @param list<string> $allowed
+     */
+    private function recordingService(?Backup $latest, array $allowed, ?string $explodingTransition = null): BackupService
+    {
+        $workflow = $this->createMock(WorkflowInterface::class);
+        $workflow->method('can')->willReturnCallback(static fn (Backup $backup, string $transition): bool => \in_array($transition, $allowed, true));
+        $workflow->method('apply')->willReturnCallback(function (Backup $backup, string $transition) use ($explodingTransition): Marking {
+            $this->applied[] = [$backup, $transition];
+            if ($transition === $explodingTransition) {
+                throw new Exception(\sprintf('%s exploded', $transition));
+            }
+
+            return new Marking([$transition => 1]);
+        });
+
+        $registry = $this->createMock(Registry::class);
+        $registry->method('get')->willReturn($workflow);
+
+        $repository = $this->createMock(BackupRepository::class);
+        $repository->method('findOneBy')->willReturn($latest);
+
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('persist')->willReturnCallback(function (object $entity): void {
+            \assert($entity instanceof Backup);
+            $this->persisted[] = $entity;
+        });
+
+        return new BackupService($em, $registry, $repository, $this->createMock(BackupLogger::class));
+    }
+
+    private function dailyConfiguration(): BackupConfiguration
+    {
+        return new BackupConfiguration()->setName('cfg')->setSlug('cfg')->setPeriodicity(BackupConfiguration::PERIODICITY_DAILY);
+    }
+
+    /** @return list<string> */
+    private function appliedTransitions(): array
+    {
+        return array_map(static fn (array $entry): string => $entry[1], $this->applied);
+    }
+
+    public function testInitBackupStartsAFreshBackupAfterYesterdaysSuccess(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $yesterday = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('backuped')->setCreatedAt(new DateTime('-1 day'));
+
+        $this->recordingService($yesterday, ['start', 'upload'])->initBackup($configuration);
+
+        $this->assertSame(['start', 'upload'], $this->appliedTransitions());
+        $this->assertNotSame($yesterday, $this->applied[0][0]);
+        $this->assertSame($configuration, $this->applied[0][0]->getBackupConfiguration());
+        $this->assertSame([$this->applied[0][0]], $this->persisted);
+    }
+
+    public function testInitBackupResumesTodaysBackupInProgress(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $today = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('download')->setCreatedAt(new DateTime());
+
+        $this->recordingService($today, ['dump'])->initBackup($configuration);
+
+        $this->assertSame([[$today, 'dump']], $this->applied);
+        $this->assertSame([$today], $this->persisted);
+    }
+
+    public function testInitBackupFailsYesterdaysUnfinishedBackupAndStartsANewOne(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $stale = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('upload')->setCreatedAt(new DateTime('-1 day'));
+
+        $this->recordingService($stale, ['start'])->initBackup($configuration);
+
+        $this->assertSame([$stale, 'failed'], $this->applied[0]);
+        $this->assertSame('start', $this->applied[1][1]);
+        $this->assertNotSame($stale, $this->applied[1][0]);
+        $this->assertSame($stale, $this->persisted[0]);
+        $this->assertCount(2, $this->persisted);
+    }
+
+    public function testInitBackupDoesNotFailAgainAnAlreadyFailedStaleBackup(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $stale = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('failed')->setCreatedAt(new DateTime('-1 day'));
+
+        $this->recordingService($stale, [])->initBackup($configuration);
+
+        $this->assertSame([], $this->applied);
+        $this->assertCount(1, $this->persisted);
+        $this->assertNotSame($stale, $this->persisted[0]);
+    }
+
+    public function testInitBackupFailsTheWorkflowWhenStartThrows(): void
+    {
+        $configuration = $this->dailyConfiguration();
+
+        $this->recordingService(null, ['start', 'failed'], 'start')->initBackup($configuration);
+
+        $this->assertSame(['start', 'failed'], $this->appliedTransitions());
+        $this->assertCount(1, $this->persisted);
+    }
+
+    public function testNonDailyBackupIsNeverTerminalForToday(): void
+    {
+        $configuration = new BackupConfiguration()->setName('cfg')->setSlug('cfg')->setPeriodicity('weekly');
+        $done = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('backuped')->setCreatedAt(new DateTime());
+
+        $this->recordingService($done, ['health_check'])->completeBackup($configuration);
+
+        $this->assertSame([[$done, 'health_check']], $this->applied);
+    }
+
+    public function testCompleteBackupFailsTheWorkflowWhenATransitionThrows(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $backup = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('cleanup')->setCreatedAt(new DateTime());
+
+        $this->recordingService($backup, ['health_check', 'forget'], 'health_check')->completeBackup($configuration);
+
+        $this->assertSame(['health_check'], $this->appliedTransitions());
+        $this->assertSame([$backup], $this->persisted);
+    }
+
+    public function testApplyWorkflowAppliesAndPersists(): void
+    {
+        $backup = new Backup()->setBackupConfiguration($this->dailyConfiguration());
+
+        $this->recordingService(null, [])->applyWorkflow($backup, 'failed');
+
+        $this->assertSame([[$backup, 'failed']], $this->applied);
+        $this->assertSame([$backup], $this->persisted);
     }
 }
