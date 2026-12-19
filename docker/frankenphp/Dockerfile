@@ -29,7 +29,7 @@ RUN npm run build
 #
 # base — runtime essentials shared by dev + prod (no dev-only tooling)
 #
-FROM dunglas/frankenphp:1.12.2 AS base
+FROM dunglas/frankenphp:1.14.2-php8.5 AS base
 
 ARG TARGETARCH
 
