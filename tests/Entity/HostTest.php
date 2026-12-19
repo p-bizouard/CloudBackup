@@ -29,7 +29,7 @@ final class HostTest extends TestCase
         $host = (new Host())
             ->setName('web-01')
             ->setSlug('web-01')
-            ->setIp('10.0.0.12')
+            ->setIp('127.0.0.1')
             ->setPort(2222)
             ->setLogin('backup')
             ->setPassword('pw')
@@ -38,7 +38,7 @@ final class HostTest extends TestCase
 
         $this->assertSame('web-01', $host->getName());
         $this->assertSame('web-01', $host->getSlug());
-        $this->assertSame('10.0.0.12', $host->getIp());
+        $this->assertSame('127.0.0.1', $host->getIp());
         $this->assertSame(2222, $host->getPort());
         $this->assertSame('backup', $host->getLogin());
         $this->assertSame('pw', $host->getPassword());

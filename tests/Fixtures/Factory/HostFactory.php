@@ -21,7 +21,7 @@ final class HostFactory extends PersistentProxyObjectFactory
     {
         return [
             'name' => self::faker()->unique()->domainName(),
-            'ip' => self::faker()->ipv4(),
+            'ip' => '127.0.0.1',
             'login' => 'root',
         ];
     }

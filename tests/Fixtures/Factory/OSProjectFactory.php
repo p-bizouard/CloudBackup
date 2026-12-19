@@ -21,7 +21,7 @@ final class OSProjectFactory extends PersistentProxyObjectFactory
     {
         return [
             'name' => self::faker()->unique()->company(),
-            'authUrl' => self::faker()->url(),
+            'authUrl' => 'https://keystone.example.test:5000/v3',
             'identityApiVersion' => 3,
             'userDomainName' => 'Default',
             'projectDomainName' => 'Default',
