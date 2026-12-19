@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Backup\Source;
 
-use App\Backup\Logging\BackupLogger;
 use App\Backup\Path\TemporaryPathResolver;
 use App\Backup\Process\ProcessExecutionException;
 use App\Backup\Process\ProcessOutcome;
@@ -13,31 +12,20 @@ use App\Backup\Source\AbstractBackupSource;
 use App\Backup\Storage\StorageBackendRegistry;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
-use App\Entity\Log;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\Backup\Support\RecordsBackupLogs;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 
 final class AbstractBackupSourceTest extends TestCase
 {
+    use RecordsBackupLogs;
+
     private function buildSource(): FakeBackupSource
     {
         return new FakeBackupSource(
             $this->createStub(ProcessRunnerInterface::class),
-            new BackupLogger(new NullLogger(), $this->createStub(EntityManagerInterface::class)),
+            $this->recordingBackupLogger(),
             new TemporaryPathResolver(sys_get_temp_dir()),
             new StorageBackendRegistry([]),
-        );
-    }
-
-    /**
-     * @return list<array{?string, ?string}>
-     */
-    private function logsOf(Backup $backup): array
-    {
-        return array_map(
-            static fn (Log $log): array => [$log->getLevel(), $log->getMessage()],
-            array_values($backup->getLogs()->toArray()),
         );
     }
 
