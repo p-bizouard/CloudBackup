@@ -34,7 +34,6 @@ yarn-error.log
 .phpunit.cache
 ###< phpunit/phpunit ###
 
-# Local tooling
 /graphify-out/
 /.sentrux/
 /.claude/settings.local.json
