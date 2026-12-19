@@ -10,14 +10,15 @@ use LogicException;
 
 final class ScriptedProcessRunner implements ProcessRunnerInterface
 {
-    /** @var list<array{string, bool, string, string, bool}> */
+    /** @var array<int, array{string, bool, string, string, bool, bool}> */
     private array $script = [];
 
     /** @var list<array{command: string, env: array<string, scalar|null>, timeout: ?int, files: array<string, string>}> */
     public array $calls = [];
 
     /**
-     * The first matching rule wins: on() matches a command prefix, onContaining() any substring.
+     * The first matching rule wins: on() matches a command prefix, onContaining() any substring,
+     * and a rule added with $once is dropped after its first match.
      * Files named by $captureFiles env keys, and /tmp/<prefix>_<id> files named in the command,
      * are read while the command "runs".
      *
@@ -27,16 +28,16 @@ final class ScriptedProcessRunner implements ProcessRunnerInterface
     {
     }
 
-    public function on(string $commandPrefix, bool $successful = true, string $output = '', string $errorOutput = ''): self
+    public function on(string $commandPrefix, bool $successful = true, string $output = '', string $errorOutput = '', bool $once = false): self
     {
-        $this->script[] = [$commandPrefix, $successful, $output, $errorOutput, false];
+        $this->script[] = [$commandPrefix, $successful, $output, $errorOutput, false, $once];
 
         return $this;
     }
 
-    public function onContaining(string $needle, bool $successful = true, string $output = '', string $errorOutput = ''): self
+    public function onContaining(string $needle, bool $successful = true, string $output = '', string $errorOutput = '', bool $once = false): self
     {
-        $this->script[] = [$needle, $successful, $output, $errorOutput, true];
+        $this->script[] = [$needle, $successful, $output, $errorOutput, true, $once];
 
         return $this;
     }
@@ -57,8 +58,12 @@ final class ScriptedProcessRunner implements ProcessRunnerInterface
         }
         $this->calls[] = ['command' => $command, 'env' => $env, 'timeout' => $timeoutSeconds, 'files' => $files];
 
-        foreach ($this->script as [$pattern, $successful, $output, $errorOutput, $anywhere]) {
+        foreach ($this->script as $index => [$pattern, $successful, $output, $errorOutput, $anywhere, $once]) {
             if ($anywhere ? str_contains($command, $pattern) : str_starts_with(ltrim($command), $pattern)) {
+                if ($once) {
+                    unset($this->script[$index]);
+                }
+
                 return new ProcessOutcome($successful, $output, $errorOutput, $successful ? 0 : 1, $command);
             }
         }
