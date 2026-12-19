@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Twig;
 
-use App\Entity\Backup;
 use App\Twig\AppExtension;
 use PHPUnit\Framework\TestCase;
 use Twig\TwigFilter;
@@ -43,7 +42,7 @@ final class AppExtensionTest extends TestCase
         $callable = $this->filtersByName()['bootstrapColor']->getCallable();
         $this->assertIsCallable($callable);
 
-        $this->assertSame(Backup::staticBootstrapColor('backuped'), $callable('backuped'));
-        $this->assertSame(Backup::staticBootstrapColor('unknown-place'), $callable('unknown-place'));
+        $this->assertSame('success', $callable('backuped'));
+        $this->assertSame('warning', $callable('unknown-place'));
     }
 }

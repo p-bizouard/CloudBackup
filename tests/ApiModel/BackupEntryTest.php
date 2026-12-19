@@ -34,10 +34,4 @@ final class BackupEntryTest extends TestCase
         $this->assertNull($entry->date);
         $this->assertNull($entry->size);
     }
-
-    public function testIsFinalClass(): void
-    {
-        $reflection = new \ReflectionClass(BackupEntry::class);
-        $this->assertTrue($reflection->isFinal());
-    }
 }

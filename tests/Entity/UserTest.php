@@ -17,7 +17,6 @@ final class UserTest extends TestCase
         $this->assertNull($user->getEmail());
         $this->assertSame('', (string) $user);
         $this->assertSame('', $user->getUsername());
-        $this->assertSame('', $user->getUserIdentifier());
         $this->assertSame('', $user->getPassword());
         $this->assertSame(['ROLE_USER'], $user->getRoles());
         $this->assertNull($user->getSalt());

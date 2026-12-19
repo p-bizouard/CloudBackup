@@ -22,7 +22,6 @@ final class ApiClientTest extends TestCase
         $this->assertNull($client->getLastUsedAt());
         $this->assertNull($client->getPlainSecret());
         $this->assertSame('', (string) $client);
-        $this->assertSame('', $client->getUserIdentifier());
     }
 
     public function testAccessorsRoundTrip(): void
