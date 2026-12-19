@@ -12,11 +12,8 @@ use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
  */
 final class ApiClientFactory extends PersistentProxyObjectFactory
 {
-    /**
-     * Pre-computed bcrypt hash of the literal string "secret".
-     * Avoids needing the PasswordHasher service inside the factory.
-     */
-    private const SECRET_HASH = '$2y$13$Q1FUqHl4PvFb1Y5J4lFcJOQpFvKxN4VrDS3uH3uG4l9wXyZ9pX0qK';
+    public const string PLAIN_SECRET = 'secret';
+    private const string PLAIN_SECRET_BCRYPT_HASH = '$2y$04$HpK2zr7ZF9I0LyL4adukq.Gzd/nAhoeoR/rbAiKRWLLZj6Iktyq4C';
 
     public static function class(): string
     {
@@ -28,7 +25,7 @@ final class ApiClientFactory extends PersistentProxyObjectFactory
         return [
             'name' => self::faker()->unique()->word(),
             'clientId' => self::faker()->unique()->bothify('client-########'),
-            'secret' => self::SECRET_HASH,
+            'secret' => self::PLAIN_SECRET_BCRYPT_HASH,
             'enabled' => true,
         ];
     }

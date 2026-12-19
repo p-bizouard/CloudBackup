@@ -12,14 +12,8 @@ use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
  */
 final class UserFactory extends PersistentProxyObjectFactory
 {
-    /**
-     * Pre-computed bcrypt hash of the literal string "password".
-     * Avoids needing the UserPasswordHasher service inside the factory
-     * (factories cannot easily access protected KernelTestCase::getContainer()).
-     * Tests that need to authenticate should use KernelBrowser::loginUser(),
-     * which bypasses password verification.
-     */
-    private const PASSWORD_HASH = '$2y$13$Q1FUqHl4PvFb1Y5J4lFcJOQpFvKxN4VrDS3uH3uG4l9wXyZ9pX0qK';
+    public const string PLAIN_PASSWORD = 'password';
+    private const string PLAIN_PASSWORD_BCRYPT_HASH = '$2y$04$aupjRdTRuC.6sPvStAIi8eW2thiF9QbS/my9XhA5dKq0Y4aujr5pa';
 
     public static function class(): string
     {
@@ -36,7 +30,7 @@ final class UserFactory extends PersistentProxyObjectFactory
         return [
             'email' => self::faker()->unique()->safeEmail(),
             'roles' => ['ROLE_USER'],
-            'password' => self::PASSWORD_HASH,
+            'password' => self::PLAIN_PASSWORD_BCRYPT_HASH,
         ];
     }
 }

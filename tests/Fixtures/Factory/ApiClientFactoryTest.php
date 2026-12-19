@@ -13,8 +13,7 @@ final class ApiClientFactoryTest extends KernelTestCase
         $apiClient = ApiClientFactory::createOne();
 
         $this->assertNotNull($apiClient->getId());
-        $this->assertNotNull($apiClient->_real()->getName());
-        $this->assertNotNull($apiClient->_real()->getClientId());
-        $this->assertNotNull($apiClient->_real()->getSecret());
+        $this->assertTrue($apiClient->_real()->isEnabled());
+        $this->assertTrue(password_verify(ApiClientFactory::PLAIN_SECRET, (string) $apiClient->_real()->getSecret()));
     }
 }
