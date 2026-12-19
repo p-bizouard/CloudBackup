@@ -199,11 +199,13 @@ git commit -m "build(test): register DAMADoctrineTestBundle and ZenstruckFoundry
 - [ ] **Step 1: Write the config file**
 
 ```yaml
-dama_doctrine_test_bundle:
+dama_doctrine_test:
     enable_static_connection: true
     enable_static_meta_data_cache: true
     enable_static_query_cache: true
 ```
+
+(The filename includes `_bundle`, but the YAML root key is `dama_doctrine_test` — that is the actual extension namespace DAMA registers in its `Configuration::getConfigTreeBuilder()`.)
 
 - [ ] **Step 2: Verify cache still builds**
 
@@ -239,21 +241,18 @@ framework:
 
 - [ ] **Step 2: Write monolog.yaml**
 
-Inspect the existing `config/packages/monolog.yaml` to learn the actual channel names, then write `config/packages/test/monolog.yaml`:
+The project's `MonologDoctrineHandler` listens on the `database` channel (hardcoded in `src/Handler/MonologDoctrineHandler.php`). Override that channel to a `null` handler in the test env:
 
 ```yaml
 monolog:
     handlers:
-        main:
+        database:
             type: 'null'
             level: debug
-        doctrine:
-            type: 'null'
-            level: debug
-            channels: ['doctrine']
+            channels: ['database']
 ```
 
-The intent: the `MonologDoctrineHandler` writes to a DB table on the `doctrine` channel; sending it to `null` in tests prevents it from interfering with transactional rollback.
+Do NOT also override the `main` handler — the existing `when@test` block in `config/packages/monolog.yaml` already wraps it in `fingers_crossed` with `excluded_http_codes`, and Symfony's monolog config merger refuses to switch its `type` to `null` while those keys remain. Test output is already quiet for non-error paths thanks to that fingers-crossed handler.
 
 - [ ] **Step 3: Verify cache still builds**
 
@@ -282,19 +281,18 @@ Run: `cat .env.test`
 
 - [ ] **Step 2: Ensure these keys are set (add or replace)**
 
+The repo defines a `postgres_test` compose service (container `cloudbkp-postgres-test`, image `postgres:16-alpine`) with env vars `POSTGRES_USER=${POSTGRES_TEST_USER:-db_test}`, `POSTGRES_PASSWORD=${POSTGRES_TEST_PASSWORD:-db_test}`, `POSTGRES_DB=${POSTGRES_TEST_DB:-db_test}`, host-port mapping `${DATABASE_TEST_PORT:-8432}:5432`. PHPUnit runs from inside the `cloudbkp-php` container, which shares the Docker network with `postgres_test`, so the in-container DSN uses the **service name + internal port 5432**:
+
 ```dotenv
 KERNEL_CLASS='App\Kernel'
-APP_ENV=test
-APP_DEBUG=1
 APP_SECRET='$ecretf0rt3st'
-SYMFONY_DEPRECATIONS_HELPER=disabled
+SYMFONY_DEPRECATIONS_HELPER=999999
 PANTHER_APP_ENV=panther
 PANTHER_ERROR_SCREENSHOT_DIR=./var/error-screenshots
-MAILER_DSN=null://null
-DATABASE_URL="postgresql://app:!ChangeMe!@127.0.0.1:8432/app?serverVersion=16&charset=utf8"
+DATABASE_URL="postgresql://db_test:db_test@postgres_test:5432/db_test?serverVersion=16&charset=utf8"
 ```
 
-Note: the host is `127.0.0.1:8432` because port `8432` is the host-side mapping for `cloudbkp-postgres-test` per `docker-compose.yml`. CI overrides this to `localhost:5432` (see Task 6.1).
+`MAILER_DSN` is intentionally NOT set here because Task 0.4 already redirects mail to `null://null` via `config/packages/test/mailer.yaml`. Doctrine in the test env auto-suffixes the database name, so the actual test DB becomes `db_test_test`. CI overrides `DATABASE_URL` to its own service container (see Task 6.1).
 
 - [ ] **Step 3: Verify**
 
@@ -432,7 +430,9 @@ git commit -m "test: base App\\Tests\\KernelTestCase with Foundry traits"
 **Files:**
 - Create: `tests/WebTestCase.php`
 
-- [ ] **Step 1: Write the base class**
+Because `UserFactory` does not exist until Task 1.1, this task writes a MINIMAL base now and the login helpers (`createAdminClient`, `asUser`) are added when the factory lands.
+
+- [ ] **Step 1: Write the minimal base class**
 
 ```php
 <?php
@@ -441,9 +441,6 @@ declare(strict_types=1);
 
 namespace App\Tests;
 
-use App\Entity\User;
-use App\Tests\Fixtures\Factory\UserFactory;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase as SymfonyWebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -452,25 +449,10 @@ abstract class WebTestCase extends SymfonyWebTestCase
 {
     use Factories;
     use ResetDatabase;
-
-    protected function createAdminClient(): KernelBrowser
-    {
-        $client = static::createClient();
-        $admin = UserFactory::new()->admin()->create();
-        $client->loginUser($admin->_real());
-
-        return $client;
-    }
-
-    protected function asUser(User $user): KernelBrowser
-    {
-        $client = static::createClient();
-        $client->loginUser($user);
-
-        return $client;
-    }
 }
 ```
+
+The `createAdminClient(): KernelBrowser` and `asUser(User $user): KernelBrowser` helpers will be added as part of Task 1.1 once `UserFactory` exists.
 
 - [ ] **Step 2: Run existing tests**
 
@@ -486,56 +468,11 @@ git commit -m "test: base App\\Tests\\WebTestCase with admin login helper"
 
 ---
 
-### Task 0.10: Test DB bootstrap script
+### Task 0.10: ~~Test DB bootstrap script~~ — SKIPPED
 
-**Files:**
-- Modify: `tests/bootstrap.php`
+Foundry's `ResetDatabase` trait (already wired in the `KernelTestCase` and `WebTestCase` bases from Tasks 0.8 + 0.9) handles schema reset itself: it drops + recreates the schema before each test class that uses the trait, and caches migrations on first run. A bootstrap-level drop+create+migrate is redundant and would also slow down pure-unit tests that never touch the DB. Skipping this task.
 
-- [ ] **Step 1: Inspect current bootstrap**
-
-Run: `cat tests/bootstrap.php`
-
-- [ ] **Step 2: Ensure migrations run before suite**
-
-Add to the bottom of `tests/bootstrap.php`:
-
-```php
-use Symfony\Component\Console\Application;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\BufferedOutput;
-
-if ('test' === ($_SERVER['APP_ENV'] ?? null)) {
-    require dirname(__DIR__).'/vendor/autoload.php';
-    require dirname(__DIR__).'/src/Kernel.php';
-
-    $kernel = new \App\Kernel('test', true);
-    $kernel->boot();
-    $app = new Application($kernel);
-    $app->setAutoExit(false);
-
-    foreach ([
-        ['command' => 'doctrine:database:drop', '--if-exists' => true, '--force' => true],
-        ['command' => 'doctrine:database:create', '--if-not-exists' => true],
-        ['command' => 'doctrine:migrations:migrate', '--no-interaction' => true],
-    ] as $args) {
-        $app->run(new ArrayInput($args), new BufferedOutput());
-    }
-
-    $kernel->shutdown();
-}
-```
-
-- [ ] **Step 3: Run existing tests against fresh DB**
-
-Run: `docker exec cloudbkp-php vendor/bin/phpunit`
-Expected: 111 tests pass, no migration errors.
-
-- [ ] **Step 4: Commit**
-
-```bash
-git add tests/bootstrap.php
-git commit -m "test: drop+create+migrate test DB at suite start"
-```
+If a future need arises for a forced clean DB at suite start (e.g. data corruption across runs), revisit by adding a small `tests/bootstrap.php` block guarded by an env var, but do not enable by default.
 
 ---
 
