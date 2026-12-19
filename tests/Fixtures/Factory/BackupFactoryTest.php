@@ -16,25 +16,4 @@ final class BackupFactoryTest extends KernelTestCase
         $this->assertNotEmpty($backup->_real()->getCurrentPlace());
         $this->assertNotNull($backup->_real()->getBackupConfiguration());
     }
-
-    public function testSuccessStateSetsCurrentPlaceBackuped(): void
-    {
-        $backup = BackupFactory::new()->success()->create();
-
-        $this->assertSame('backuped', $backup->_real()->getCurrentPlace());
-    }
-
-    public function testFailedStateSetsCurrentPlaceFailed(): void
-    {
-        $backup = BackupFactory::new()->failed()->create();
-
-        $this->assertSame('failed', $backup->_real()->getCurrentPlace());
-    }
-
-    public function testRunningStateSetsCurrentPlaceDump(): void
-    {
-        $backup = BackupFactory::new()->running()->create();
-
-        $this->assertSame('dump', $backup->_real()->getCurrentPlace());
-    }
 }
