@@ -16,7 +16,10 @@ use App\Entity\Storage;
 use App\EventSubscriber\BackupSubscriber;
 use App\Repository\BackupRepository;
 use App\Service\MailerService;
+use App\Tests\Backup\Support\RecordsBackupLogs;
 use Exception;
+use RuntimeException;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Workflow\Event\Event;
 use Symfony\Component\Workflow\Event\GuardEvent;
@@ -26,6 +29,8 @@ use Symfony\Component\Workflow\WorkflowInterface;
 
 final class BackupSubscriberTest extends TestCase
 {
+    use RecordsBackupLogs;
+
     public function testOnStartInitialisesResticRepository(): void
     {
         $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL);
@@ -259,6 +264,192 @@ final class BackupSubscriberTest extends TestCase
         self::assertTrue($guard->isBlocked());
     }
 
+    private function sourceRegistryWith(BackupSourceInterface $source): BackupSourceRegistry
+    {
+        return new BackupSourceRegistry([$source]);
+    }
+
+    private function sourceStub(): BackupSourceInterface&MockObject
+    {
+        $source = $this->createMock(BackupSourceInterface::class);
+        $source->method('supports')->willReturn(true);
+
+        return $source;
+    }
+
+    private function storageRegistryWith(StorageBackendInterface&MockObject $backend): StorageBackendRegistry
+    {
+        $backend->method('supports')->willReturn(true);
+
+        return new StorageBackendRegistry([$backend]);
+    }
+
+    public function testOnStartLogsNothingToDoForKopiaStorage(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_KOPIA, BackupConfiguration::TYPE_READ_KOPIA);
+
+        $this->buildSubscriber(logger: $this->recordingBackupLogger())->onStart($this->buildEvent($backup));
+
+        $this->assertSame([['info', 'initialized : Nothing to do']], $this->logsOf($backup));
+    }
+
+    public function testOnDumpAndOnCleanupDelegateToSource(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_OS_INSTANCE);
+        $source = $this->sourceStub();
+        $source->expects($this->once())->method('onDump')->with($backup);
+        $source->expects($this->once())->method('cleanupLocal')->with($backup);
+        $subscriber = $this->buildSubscriber(sourceRegistry: $this->sourceRegistryWith($source));
+
+        $subscriber->onDump($this->buildEvent($backup));
+        $subscriber->onCleanup($this->buildEvent($backup));
+    }
+
+    public function testOnForgetPrunesRcloneStorage(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RCLONE, BackupConfiguration::TYPE_RCLONE);
+        $backend = $this->createMock(StorageBackendInterface::class);
+        $backend->expects($this->once())->method('prune')->with($backup);
+
+        $this->buildSubscriber(storageRegistry: $this->storageRegistryWith($backend))->onForget($this->buildEvent($backup));
+    }
+
+    public function testOnForgetDoesNothingForKopiaStorage(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_KOPIA, BackupConfiguration::TYPE_READ_KOPIA);
+        $backend = $this->createMock(StorageBackendInterface::class);
+        $backend->expects($this->never())->method('prune');
+
+        $this->buildSubscriber(storageRegistry: $this->storageRegistryWith($backend))->onForget($this->buildEvent($backup));
+    }
+
+    public function testOnEnterAllAndOnGuardAllLogTheTransition(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL);
+        $subscriber = $this->buildSubscriber(logger: $this->recordingBackupLogger());
+
+        $subscriber->onEnterAll($this->buildEvent($backup));
+        $subscriber->onGuardAll($this->buildGuardEvent($backup));
+
+        $this->assertSame([
+            ['info', 'Transition cfg from initialized to upload'],
+            ['info', 'GuardAll from initialized to start'],
+        ], $this->logsOf($backup));
+    }
+
+    public function testGuardDownloadBlocksUntilSnapshotIsActive(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_OS_INSTANCE);
+        $source = $this->sourceStub();
+        $source->method('getSnapshotStatus')->willReturnOnConsecutiveCalls('queued', 'active');
+        $subscriber = $this->buildSubscriber(sourceRegistry: $this->sourceRegistryWith($source), logger: $this->recordingBackupLogger());
+
+        $pending = $this->buildGuardEvent($backup);
+        $subscriber->guardDownload($pending);
+        $ready = $this->buildGuardEvent($backup);
+        $subscriber->guardDownload($ready);
+
+        $this->assertTrue($pending->isBlocked());
+        $this->assertSame('Snapshot not ready : queued', iterator_to_array($pending->getTransitionBlockerList())[0]->getMessage());
+        $this->assertFalse($ready->isBlocked());
+    }
+
+    public function testGuardUploadBlocksOnSourceErrorAndAllowsCompleteDownload(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL);
+        $source = $this->sourceStub();
+        $source->method('isDownloadComplete')->willReturnOnConsecutiveCalls(true, $this->throwException(new RuntimeException('disk error')));
+        $subscriber = $this->buildSubscriber(sourceRegistry: $this->sourceRegistryWith($source), logger: $this->recordingBackupLogger());
+
+        $complete = $this->buildGuardEvent($backup);
+        $subscriber->guardUpload($complete);
+        $failing = $this->buildGuardEvent($backup);
+        $subscriber->guardUpload($failing);
+
+        $this->assertFalse($complete->isBlocked());
+        $this->assertTrue($failing->isBlocked());
+        $this->assertContains(['error', 'Guard upload error : disk error'], $this->logsOf($backup));
+    }
+
+    public function testGuardCleanupNeverBlocks(): void
+    {
+        $event = $this->buildGuardEvent($this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL));
+
+        $this->buildSubscriber()->guardCleanup($event);
+
+        $this->assertFalse($event->isBlocked());
+    }
+
+    public function testGuardHealthCheckAllowsCleanedBackup(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL);
+        $source = $this->sourceStub();
+        $source->method('isLocallyCleaned')->willReturn(true);
+        $source->expects($this->never())->method('cleanupLocal');
+        $event = $this->buildGuardEvent($backup);
+
+        $this->buildSubscriber(sourceRegistry: $this->sourceRegistryWith($source))->guardHealthCheck($event);
+
+        $this->assertFalse($event->isBlocked());
+    }
+
+    public function testGuardHealthCheckBlocksWhenCleanCheckFails(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_OS_INSTANCE);
+        $source = $this->sourceStub();
+        $source->method('isLocallyCleaned')->willThrowException(new RuntimeException('openstack unreachable'));
+        $event = $this->buildGuardEvent($backup);
+
+        $this->buildSubscriber(sourceRegistry: $this->sourceRegistryWith($source), logger: $this->recordingBackupLogger())->guardHealthCheck($event);
+
+        $this->assertTrue($event->isBlocked());
+        $this->assertSame([['warning', 'Guard health check error : openstack unreachable']], $this->logsOf($backup));
+    }
+
+    public function testGuardHealthCheckLogsFailedCleanupRetry(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL);
+        $source = $this->sourceStub();
+        $source->method('isLocallyCleaned')->willReturn(false);
+        $source->method('cleanupLocal')->willThrowException(new RuntimeException('busy'));
+        $event = $this->buildGuardEvent($backup);
+
+        $this->buildSubscriber(sourceRegistry: $this->sourceRegistryWith($source), logger: $this->recordingBackupLogger())->guardHealthCheck($event);
+
+        $this->assertTrue($event->isBlocked());
+        $this->assertSame([['error', 'Temporary backup still exists'], ['warning', 'Retry cleanup failed: busy']], $this->logsOf($backup));
+    }
+
+    public function testGuardForgetRetriesRcloneHealthCheckAndLogsItsFailure(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RCLONE, BackupConfiguration::TYPE_RCLONE);
+        $backend = $this->createMock(StorageBackendInterface::class);
+        $backend->expects($this->once())->method('healthCheck')->willThrowException(new RuntimeException('rclone timeout'));
+        $event = $this->buildGuardEvent($backup);
+
+        $this->buildSubscriber(storageRegistry: $this->storageRegistryWith($backend), logger: $this->recordingBackupLogger())->guardForget($event);
+
+        $this->assertTrue($event->isBlocked());
+        $this->assertSame([
+            ['error', 'Rclone size not set from health check. Retry health check'],
+            ['warning', 'Retry health check failed: rclone timeout'],
+        ], $this->logsOf($backup));
+    }
+
+    public function testGuardForgetAllowsMeasuredBackups(): void
+    {
+        $restic = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL)->setResticSize(10);
+        $rclone = $this->buildBackup(Storage::TYPE_RCLONE, BackupConfiguration::TYPE_RCLONE)->setSize(10);
+        $resticEvent = $this->buildGuardEvent($restic);
+        $rcloneEvent = $this->buildGuardEvent($rclone);
+
+        $this->buildSubscriber()->guardForget($resticEvent);
+        $this->buildSubscriber()->guardForget($rcloneEvent);
+
+        $this->assertFalse($resticEvent->isBlocked());
+        $this->assertFalse($rcloneEvent->isBlocked());
+    }
+
     public function testSubscribedEventsContainsHealthCheckGuardWithCorrectedSpelling(): void
     {
         $events = BackupSubscriber::getSubscribedEvents();
@@ -303,11 +494,12 @@ final class BackupSubscriberTest extends TestCase
         ?StorageBackendRegistry $storageRegistry = null,
         ?MailerService $mailer = null,
         ?BackupRepository $repository = null,
+        ?BackupLogger $logger = null,
     ): BackupSubscriber {
         return new BackupSubscriber(
             $sourceRegistry ?? $this->createMock(BackupSourceRegistry::class),
             $storageRegistry ?? $this->createMock(StorageBackendRegistry::class),
-            $this->createMock(BackupLogger::class),
+            $logger ?? $this->createMock(BackupLogger::class),
             $mailer ?? $this->createMock(MailerService::class),
             $repository ?? $this->createMock(BackupRepository::class),
         );
