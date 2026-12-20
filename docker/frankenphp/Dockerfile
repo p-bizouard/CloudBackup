@@ -1,4 +1,4 @@
-FROM node:24-alpine AS assets-dev
+FROM node:26-alpine AS assets-dev
 ARG NODE_ENV=dev
 ENV NODE_ENV=dev
 
@@ -11,7 +11,7 @@ ENTRYPOINT  ["/bin/sh", "-c"]
 CMD ["npm install && npm run build && npm run watch"]
 
 # Node build stage pinned to native build platform — avoids QEMU on cross-arch builds
-FROM --platform=$BUILDPLATFORM node:24-alpine AS assets-build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS assets-build
 
 WORKDIR /app
 
@@ -66,7 +66,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         python3-openstackclient
 
 # kubectl
-ARG KUBE_VERSION=1.36
+ARG KUBE_VERSION=1.38
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     curl -fsSL https://pkgs.k8s.io/core:/stable:/v${KUBE_VERSION}/deb/Release.key | gpg --dearmor -o /etc/apt/kubernetes-apt-keyring.gpg \
@@ -77,7 +77,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && apt-get install -y --no-install-recommends kubectl
 
 # rclone — arch-aware
-ARG RCLONE_VERSION=1.74.1
+ARG RCLONE_VERSION=1.76.1
 RUN curl -fsSL "https://github.com/rclone/rclone/releases/download/v${RCLONE_VERSION}/rclone-v${RCLONE_VERSION}-linux-${TARGETARCH}.zip" -o /tmp/rclone.zip \
     && unzip -q /tmp/rclone.zip -d /tmp \
     && mv "/tmp/rclone-v${RCLONE_VERSION}-linux-${TARGETARCH}/rclone" /usr/local/bin/ \
@@ -85,14 +85,14 @@ RUN curl -fsSL "https://github.com/rclone/rclone/releases/download/v${RCLONE_VER
     && rm -rf /tmp/rclone*
 
 # restic — arch-aware (uses amd64/arm64 naming)
-ARG RESTIC_VERSION=0.18.1
+ARG RESTIC_VERSION=0.20.0
 RUN wget --quiet "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_${TARGETARCH}.bz2" -O /tmp/restic.bz2 \
     && bzip2 -d /tmp/restic.bz2 \
     && mv /tmp/restic /usr/local/bin/restic \
     && chmod +x /usr/local/bin/restic
 
 # kopia — maps amd64→x64, arm64→arm64
-ARG KOPIA_VERSION=0.22.3
+ARG KOPIA_VERSION=0.23.1
 RUN case "${TARGETARCH}" in \
         amd64) KOPIA_ARCH=x64 ;; \
         arm64) KOPIA_ARCH=arm64 ;; \
