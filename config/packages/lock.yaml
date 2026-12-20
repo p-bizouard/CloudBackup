@@ -1,2 +1,6 @@
 framework:
     lock: "%env(REDIS_DSN)%"
+
+when@test:
+    framework:
+        lock: flock

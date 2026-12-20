@@ -8,6 +8,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Override;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
  * @extends AbstractCrudController<User>
@@ -36,8 +37,11 @@ class UserCrudController extends AbstractCrudController
         $return = [EmailField::new('email')];
 
         if ('' === $this->getParameter('cas_base_url')) {
+            $isNew = Crud::PAGE_NEW === $pageName;
             $return[] = TextField::new('plainPassword')
                 ->onlyOnForms()
+                ->setRequired($isNew)
+                ->setFormTypeOption('constraints', $isNew ? [new NotBlank()] : [])
                 ->addCssClass('blur-input');
         }
 

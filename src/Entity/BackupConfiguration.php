@@ -53,7 +53,7 @@ class BackupConfiguration implements Stringable
     private ?string $storageSubPath = null;
 
     #[ORM\ManyToOne(targetEntity: OSInstance::class, inversedBy: 'backupConfigurations')]
-    private OSInstance $osInstance;
+    private ?OSInstance $osInstance = null;
 
     /**
      * @var Collection<int, Backup>

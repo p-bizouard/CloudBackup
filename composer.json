@@ -56,6 +56,7 @@
         "twig/twig": "^3.22"
     },
     "require-dev": {
+        "dama/doctrine-test-bundle": "^8",
         "friendsofphp/php-cs-fixer": "^3.86",
         "hautelook/alice-bundle": "^2.16",
         "phpstan/extension-installer": "^1.4",
@@ -66,11 +67,13 @@
         "phpunit/phpunit": "^12.2",
         "rector/rector": "^2.2",
         "staabm/annotate-pull-request-from-checkstyle": "^1.8",
-        "symfony/browser-kit": "7.4.*",
-        "symfony/css-selector": "7.4.*",
+        "symfony/browser-kit": "^7",
+        "symfony/css-selector": "^7",
         "symfony/debug-bundle": "7.4.*",
+        "symfony/dom-crawler": "^7",
         "symfony/phpunit-bridge": "^8.0",
-        "symfony/web-profiler-bundle": "7.4.*"
+        "symfony/web-profiler-bundle": "7.4.*",
+        "zenstruck/foundry": "^2"
     },
     "config": {
         "optimize-autoloader": true,
@@ -110,7 +113,10 @@
         "post-update-cmd": [
             "@auto-scripts"
         ],
-        "workflow-dump": "php bin/console workflow:dump backup | dot -Tsvg -o doc/graph.svg"
+        "workflow-dump": "php bin/console workflow:dump backup | dot -Tsvg -o doc/graph.svg",
+        "test": "phpunit",
+        "test:coverage": "phpunit --coverage-text",
+        "test:coverage:html": "phpunit --coverage-html var/coverage"
     },
     "extra": {
         "symfony": {
