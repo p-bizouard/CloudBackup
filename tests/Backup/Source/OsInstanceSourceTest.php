@@ -216,6 +216,7 @@ final class OsInstanceSourceTest extends TestCase
             $this->scriptedSource($runner)->download($backup);
             $this->fail('ProcessExecutionException was not thrown');
         } catch (ProcessExecutionException) {
+            // Expected: the assertions below check what the failure left behind.
         }
 
         $this->assertStringStartsWith('openstack image delete', $runner->commands()[2]);
