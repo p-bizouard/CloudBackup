@@ -9,14 +9,17 @@ use App\Tests\WebTestCase;
 
 final class SecurityControllerTest extends WebTestCase
 {
+    private const string ADMIN_EMAIL = 'admin@example.test';
+    private const string LOGIN_URL = '/login';
+
     public function testLoginWithValidCredentialsOpensTheDashboard(): void
     {
         $client = static::createClient();
-        UserFactory::new()->admin()->create(['email' => 'admin@example.test']);
-        $crawler = $client->request('GET', '/login');
+        UserFactory::new()->admin()->create(['email' => self::ADMIN_EMAIL]);
+        $crawler = $client->request('GET', self::LOGIN_URL);
         $this->assertResponseIsSuccessful();
 
-        $client->submit($crawler->filter('form')->form(['_username' => 'admin@example.test', '_password' => UserFactory::PLAIN_PASSWORD]));
+        $client->submit($crawler->filter('form')->form(['_username' => self::ADMIN_EMAIL, '_password' => UserFactory::PLAIN_PASSWORD]));
 
         $this->assertResponseRedirects('/');
         $client->followRedirect();
@@ -26,15 +29,15 @@ final class SecurityControllerTest extends WebTestCase
     public function testLoginWithAWrongPasswordShowsTheErrorAndKeepsTheUsername(): void
     {
         $client = static::createClient();
-        UserFactory::new()->admin()->create(['email' => 'admin@example.test']);
-        $crawler = $client->request('GET', '/login');
+        UserFactory::new()->admin()->create(['email' => self::ADMIN_EMAIL]);
+        $crawler = $client->request('GET', self::LOGIN_URL);
 
-        $client->submit($crawler->filter('form')->form(['_username' => 'admin@example.test', '_password' => 'not-the-password']));
+        $client->submit($crawler->filter('form')->form(['_username' => self::ADMIN_EMAIL, '_password' => 'not-the-password']));
 
-        $this->assertResponseRedirects('/login');
+        $this->assertResponseRedirects(self::LOGIN_URL);
         $crawler = $client->followRedirect();
         $this->assertSelectorExists('.alert-danger, .invalid-feedback, .alert');
-        $this->assertSame('admin@example.test', $crawler->filter('input[name="_username"]')->attr('value'));
+        $this->assertSame(self::ADMIN_EMAIL, $crawler->filter('input[name="_username"]')->attr('value'));
     }
 
     public function testLogoutEndsTheSession(): void
@@ -45,7 +48,7 @@ final class SecurityControllerTest extends WebTestCase
         $this->assertResponseRedirects();
 
         $client->request('GET', '/');
-        $this->assertResponseRedirects('/login');
+        $this->assertResponseRedirects(self::LOGIN_URL);
     }
 
     public function testCasLoginRedirectsToTheCasServerWithTheLoginPageAsService(): void
