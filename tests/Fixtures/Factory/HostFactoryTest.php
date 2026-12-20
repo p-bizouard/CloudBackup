@@ -13,8 +13,8 @@ final class HostFactoryTest extends KernelTestCase
         $host = HostFactory::createOne();
 
         $this->assertNotNull($host->getId());
-        $this->assertNotNull($host->_real()->getName());
-        $this->assertNotNull($host->_real()->getIp());
-        $this->assertNotNull($host->_real()->getLogin());
+        $this->assertNotNull($host->getName());
+        $this->assertNotNull($host->getIp());
+        $this->assertNotNull($host->getLogin());
     }
 }

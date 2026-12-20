@@ -54,6 +54,8 @@ final class EasyAdminSubscriberTest extends TestCase
         $this->subscriber($em)->addUser($this->persisted($user));
 
         $this->assertSame('hashed:s3cret-pass', $user->getPassword());
+        $this->assertNull($user->getPlainPassword());
+        $this->assertStringNotContainsString('s:11:"s3cret-pass"', serialize($user));
     }
 
     public function testHashesTheNewPlainPasswordOnUpdate(): void
@@ -64,6 +66,8 @@ final class EasyAdminSubscriberTest extends TestCase
         $this->subscriber($this->createStub(EntityManagerInterface::class))->updateUser($this->updated($user));
 
         $this->assertSame('hashed:rotated-pass', $user->getPassword());
+        $this->assertNull($user->getPlainPassword());
+        $this->assertStringNotContainsString('s:12:"rotated-pass"', serialize($user));
     }
 
     public function testKeepsThePasswordWhenNoPlainPasswordWasTyped(): void

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Fixtures\Factory;
 
+use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 use App\Entity\Kubeconfig;
-use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
 
 /**
- * @extends PersistentProxyObjectFactory<Kubeconfig>
+ * @extends PersistentObjectFactory<Kubeconfig>
  */
-final class KubeconfigFactory extends PersistentProxyObjectFactory
+final class KubeconfigFactory extends PersistentObjectFactory
 {
     public static function class(): string
     {

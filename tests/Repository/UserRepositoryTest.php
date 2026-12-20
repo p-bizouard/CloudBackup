@@ -15,7 +15,7 @@ final class UserRepositoryTest extends KernelTestCase
 {
     public function testUpgradePasswordStoresTheNewHash(): void
     {
-        $user = UserFactory::createOne()->_real();
+        $user = UserFactory::createOne();
 
         self::getContainer()->get(UserRepository::class)->upgradePassword($user, 'new-hash');
         $this->em()->clear();

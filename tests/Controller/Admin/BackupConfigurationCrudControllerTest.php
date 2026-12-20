@@ -30,7 +30,7 @@ final class BackupConfigurationCrudControllerTest extends WebTestCase
         $client = $this->createAdminClient();
         $configuration = BackupConfigurationFactory::new()->mysql()->create(['name' => 'billing-db', 'dumpCommand' => 'mysqldump billing']);
 
-        $client->request('GET', $this->crudUrl('backup_configuration', 'admin_backup_configuration_copy_entity', (int) $configuration->getId()));
+        $client->request('GET', $this->crudUrl('backup_configuration', 'copy_entity', (int) $configuration->getId()));
 
         $copy = $this->repository(BackupConfiguration::class)->findOneBy(['name' => 'Copy billing-db']);
         $this->assertNotNull($copy);

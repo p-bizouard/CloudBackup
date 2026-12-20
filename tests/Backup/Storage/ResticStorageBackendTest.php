@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Backup\Storage;
 
+use DateTime;
 use App\Backup\Logging\BackupLogger;
 use App\Backup\Process\ProcessExecutionException;
 use App\Backup\Process\ProcessOutcome;
@@ -304,6 +305,6 @@ final class ResticStorageBackendTest extends TestCase
 
         return new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new \DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTime('2026-05-16'));
     }
 }

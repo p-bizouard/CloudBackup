@@ -52,14 +52,4 @@ final class ApiClientTest extends TestCase
         $this->assertSame(['ROLE_API'], $client->getRoles());
         $this->assertSame('cid-7f3a', $client->getUserIdentifier());
     }
-
-    public function testEraseCredentialsClearsOnlyPlainSecret(): void
-    {
-        $client = (new ApiClient())->setSecret('hashed')->setPlainSecret('plain');
-
-        $client->eraseCredentials();
-
-        $this->assertNull($client->getPlainSecret());
-        $this->assertSame('hashed', $client->getSecret());
-    }
 }

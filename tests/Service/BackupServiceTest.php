@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use RuntimeException;
 use App\Backup\Logging\BackupLogger;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
@@ -29,7 +30,7 @@ final class BackupServiceTest extends TestCase
         $latest = new Backup()
             ->setBackupConfiguration($configuration)
             ->setCurrentPlace('backuped')
-            ->setCreatedAt(new \DateTime());
+            ->setCreatedAt(new DateTime());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($latest);
@@ -89,7 +90,7 @@ final class BackupServiceTest extends TestCase
         $latest = new Backup()
             ->setBackupConfiguration($configuration)
             ->setCurrentPlace('failed')
-            ->setCreatedAt(new \DateTime());
+            ->setCreatedAt(new DateTime());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($latest);
@@ -117,7 +118,7 @@ final class BackupServiceTest extends TestCase
         $latest = new Backup()
             ->setBackupConfiguration($configuration)
             ->setCurrentPlace('failed')
-            ->setCreatedAt(new \DateTime());
+            ->setCreatedAt(new DateTime());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($latest);
@@ -145,7 +146,7 @@ final class BackupServiceTest extends TestCase
         $latest = new Backup()
             ->setBackupConfiguration($configuration)
             ->setCurrentPlace('failed')
-            ->setCreatedAt(new \DateTime());
+            ->setCreatedAt(new DateTime());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($latest);
@@ -186,7 +187,7 @@ final class BackupServiceTest extends TestCase
         $configuration = new BackupConfiguration()->setName('cfg')->setSlug('cfg');
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new \DateTime());
+            ->setCreatedAt(new DateTime());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($backup);
@@ -219,7 +220,7 @@ final class BackupServiceTest extends TestCase
         $configuration = new BackupConfiguration()->setName('cfg')->setSlug('cfg');
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new \DateTime());
+            ->setCreatedAt(new DateTime());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($backup);
@@ -393,6 +394,6 @@ final class BackupServiceTest extends TestCase
 /**
  * Thrown by the fake workflow when a transition is set to fail.
  */
-final class TransitionFailed extends \RuntimeException
+final class TransitionFailed extends RuntimeException
 {
 }

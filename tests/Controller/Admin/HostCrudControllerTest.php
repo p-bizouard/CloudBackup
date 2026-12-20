@@ -45,7 +45,7 @@ final class HostCrudControllerTest extends WebTestCase
         $client = $this->createAdminClient();
         $host = HostFactory::createOne(['name' => 'web-01', 'login' => 'deploy']);
 
-        $client->request('GET', $this->crudUrl('host', 'admin_host_copy_entity', (int) $host->getId()));
+        $client->request('GET', $this->crudUrl('host', 'copy_entity', (int) $host->getId()));
 
         $copy = $this->repository(Host::class)->findOneBy(['name' => 'Copy web-01']);
         $this->assertNotNull($copy);

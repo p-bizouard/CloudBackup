@@ -20,16 +20,6 @@
             "ref": "dfc51177476fb39d014ed89944cde53dc3326d23"
         }
     },
-    "doctrine/annotations": {
-        "version": "1.14",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "main",
-            "version": "1.10",
-            "ref": "64d8583af5ea57b7afa4aba4b159907f3a148b05"
-        },
-        "files": []
-    },
     "doctrine/collections": {
         "version": "1.6.7"
     },
@@ -479,9 +469,6 @@
         "version": "v1.22.1"
     },
     "symfony/polyfill-php80": {
-        "version": "v1.22.1"
-    },
-    "symfony/polyfill-uuid": {
         "version": "v1.22.1"
     },
     "symfony/process": {

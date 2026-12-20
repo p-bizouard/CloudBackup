@@ -4,7 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Host;
 use Doctrine\Persistence\ManagerRegistry;
-use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminAction;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -81,7 +81,7 @@ class HostCrudController extends AbstractCrudController
     /**
      * @param AdminContext<Host> $adminContext
      */
-    #[AdminAction('{entityId}/copy_entity', 'admin_host_copy_entity')]
+    #[AdminRoute(path: '/{entityId}/copy_entity', name: 'copy_entity')]
     public function copyEntity(AdminContext $adminContext): RedirectResponse
     {
         /** @var Host */

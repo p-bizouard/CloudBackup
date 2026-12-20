@@ -5,18 +5,13 @@ doctrine:
         # either here or in the DATABASE_URL env var (see .env file)
         #server_version: '15'
     orm:
-        auto_generate_proxy_classes: true
-        enable_lazy_ghost_objects: true
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
-        controller_resolver:
-            auto_mapping: true
         mappings:
             App:
                 type: attribute
                 is_bundle: false
                 dir: "%kernel.project_dir%/src/Entity"
                 prefix: 'App\Entity'
-                alias: App
 
 when@test:
     doctrine:
@@ -27,8 +22,6 @@ when@test:
 when@prod:
     doctrine:
         orm:
-            auto_generate_proxy_classes: false
-            proxy_dir: "%kernel.build_dir%/doctrine/orm/Proxies"
             query_cache_driver:
                 type: pool
                 pool: doctrine.system_cache_pool

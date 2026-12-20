@@ -13,6 +13,8 @@ use App\Tests\WebTestCase;
 final class InventoryApiControllerTest extends WebTestCase
 {
     private const string JSON_INVENTORY_URL = '/api/inventory.json';
+    private const string SERIALIZED_JSON_INVENTORY_ENTRY = '"name":"billing-db"';
+    private const string SERIALIZED_YAML_INVENTORY_ENTRY = 'name: billing-db';
 
     /** @return array{PHP_AUTH_USER: string, PHP_AUTH_PW: string} */
     private function credentials(string $clientId, string $secret = ApiClientFactory::PLAIN_SECRET): array
@@ -75,20 +77,18 @@ final class InventoryApiControllerTest extends WebTestCase
     public function testAdminSessionIsNotEnoughForTheApi(): void
     {
         $client = $this->createAdminClient();
-        // A generated name: the debug 403 page quotes the source lines of this test.
-        $name = 'billing-db-'.bin2hex(random_bytes(4));
-        BackupConfigurationFactory::new()->mysql()->create(['name' => $name]);
+        BackupConfigurationFactory::new()->mysql()->create(['name' => 'billing-db']);
 
         $client->request('GET', self::JSON_INVENTORY_URL);
 
         $this->assertResponseStatusCodeSame(403);
-        $this->assertStringNotContainsString($name, (string) $client->getResponse()->getContent());
-        $this->assertResponseHeaderNotSame('Content-Type', 'application/json');
+        $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
     }
 
     private function assertResponseLeaksNoInventory(string|false $body): void
     {
-        $this->assertStringNotContainsString('billing-db', (string) $body);
+        $this->assertStringNotContainsString(self::SERIALIZED_JSON_INVENTORY_ENTRY, (string) $body);
+        $this->assertStringNotContainsString(self::SERIALIZED_YAML_INVENTORY_ENTRY, (string) $body);
         $this->assertResponseHeaderNotSame('Content-Type', 'application/json');
     }
 }

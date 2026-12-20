@@ -13,8 +13,8 @@ final class OSProjectFactoryTest extends KernelTestCase
         $osProject = OSProjectFactory::createOne();
 
         $this->assertNotNull($osProject->getId());
-        $this->assertNotNull($osProject->_real()->getName());
-        $this->assertNotNull($osProject->_real()->getAuthUrl());
-        $this->assertNotNull($osProject->_real()->getUsername());
+        $this->assertNotNull($osProject->getName());
+        $this->assertNotNull($osProject->getAuthUrl());
+        $this->assertNotNull($osProject->getUsername());
     }
 }

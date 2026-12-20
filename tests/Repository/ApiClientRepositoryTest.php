@@ -12,7 +12,7 @@ final class ApiClientRepositoryTest extends KernelTestCase
 {
     public function testFindOneByClientId(): void
     {
-        $client = ApiClientFactory::createOne(['clientId' => 'inventory-reader'])->_real();
+        $client = ApiClientFactory::createOne(['clientId' => 'inventory-reader']);
         ApiClientFactory::createOne(['clientId' => 'other-client']);
         $repository = self::getContainer()->get(ApiClientRepository::class);
 

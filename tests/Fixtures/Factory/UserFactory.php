@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Fixtures\Factory;
 
+use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 use App\Entity\User;
-use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
 
 /**
- * @extends PersistentProxyObjectFactory<User>
+ * @extends PersistentObjectFactory<User>
  */
-final class UserFactory extends PersistentProxyObjectFactory
+final class UserFactory extends PersistentObjectFactory
 {
     public const string PLAIN_PASSWORD = 'password';
     private const string PLAIN_PASSWORD_BCRYPT_HASH = '$2y$04$aupjRdTRuC.6sPvStAIi8eW2thiF9QbS/my9XhA5dKq0Y4aujr5pa';

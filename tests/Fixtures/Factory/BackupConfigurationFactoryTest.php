@@ -13,8 +13,8 @@ final class BackupConfigurationFactoryTest extends KernelTestCase
         $config = BackupConfigurationFactory::createOne();
 
         $this->assertNotNull($config->getId());
-        $this->assertNotNull($config->_real()->getName());
-        $this->assertNotEmpty($config->_real()->getType());
-        $this->assertNotNull($config->_real()->getStorage());
+        $this->assertNotNull($config->getName());
+        $this->assertNotEmpty($config->getType());
+        $this->assertNotNull($config->getStorage());
     }
 }

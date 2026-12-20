@@ -188,6 +188,5 @@ RUN composer dump-autoload --no-dev --classmap-authoritative
 
 # Enable worker mode
 ENV FRANKENPHP_CONFIG="worker ./public/index.php"
-ENV APP_RUNTIME=Runtime\\FrankenPhpSymfony\\Runtime
 
 CMD [ "frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile" ]

@@ -55,7 +55,7 @@ final class BackupStartCommandTest extends KernelTestCase
         self::getContainer()->set(ProcessRunnerInterface::class, $runner);
         $configuration = BackupConfigurationFactory::new()->readRestic()->create([
             'storage' => StorageFactory::new()->restic()->create(['resticRepo' => 's3:https://s3.example.test/bucket', 'resticPassword' => 'pw']),
-        ])->_real();
+        ]);
         BackupConfigurationFactory::new()->readRestic()->create(['enabled' => false]);
 
         $tester = $this->tester();

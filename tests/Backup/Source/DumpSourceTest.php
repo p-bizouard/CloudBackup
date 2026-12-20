@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Backup\Source;
 
+use DateTime;
+use App\Backup\Storage\StorageBackendInterface;
 use App\Backup\Logging\BackupLogger;
 use App\Backup\Path\TemporaryPathResolver;
 use App\Backup\Process\ProcessExecutionException;
@@ -76,7 +78,7 @@ final class DumpSourceTest extends TestCase
             ->setCustomExtension('sql');
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new \DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTime('2026-05-16'));
 
         $destination = $pathResolver->resolve($backup);
         @unlink($destination);
@@ -104,7 +106,7 @@ final class DumpSourceTest extends TestCase
             ->setDumpCommand('mysqldump db');
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new \DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTime('2026-05-16'));
 
         $this->expectException(ProcessExecutionException::class);
         $source->download($backup);
@@ -139,7 +141,7 @@ final class DumpSourceTest extends TestCase
             ->setType(BackupConfiguration::TYPE_MYSQL);
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new \DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTime('2026-05-16'));
 
         $source->upload($backup);
     }
@@ -147,7 +149,7 @@ final class DumpSourceTest extends TestCase
     public function testUploadOnNonResticBackendIsNoop(): void
     {
         $registry = $this->createMock(StorageBackendRegistry::class);
-        $registry->method('forStorage')->willReturn(new class implements \App\Backup\Storage\StorageBackendInterface {
+        $registry->method('forStorage')->willReturn(new class implements StorageBackendInterface {
             public function supports(Storage $storage): bool
             {
                 return true;
@@ -180,7 +182,7 @@ final class DumpSourceTest extends TestCase
             ->setType(BackupConfiguration::TYPE_MYSQL);
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new \DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTime('2026-05-16'));
 
         $source->upload($backup);
         // Reaching here means the source did not delegate when the backend is wrong.

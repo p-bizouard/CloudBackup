@@ -15,11 +15,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Lock\LockFactory;
 
 #[AsCommand(
-    name: 'app:backup:start',
+    name: BackupStartCommand::NAME,
     description: 'Start backups',
 )]
 class BackupStartCommand extends Command
 {
+    final public const string NAME = 'app:backup:start';
     final public const int MAX_RETRY = 4;
     final public const LOCK_TIMEOUT = 3600 * 6;
 

@@ -4,7 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\BackupConfiguration;
 use Doctrine\Persistence\ManagerRegistry;
-use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminAction;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -223,7 +223,7 @@ class BackupConfigurationCrudController extends AbstractCrudController
     /**
      * @param AdminContext<BackupConfiguration> $adminContext
      */
-    #[AdminAction('{entityId}/copy_entity', 'admin_backup_configuration_copy_entity')]
+    #[AdminRoute(path: '/{entityId}/copy_entity', name: 'copy_entity')]
     public function copyEntity(AdminContext $adminContext): RedirectResponse
     {
         /** @var BackupConfiguration */

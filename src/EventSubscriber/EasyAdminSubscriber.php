@@ -64,6 +64,7 @@ class EasyAdminSubscriber implements EventSubscriberInterface
                     $pass
                 )
             );
+            $user->setPlainPassword(null);
             $this->entityManager->persist($user);
             $this->entityManager->flush();
         }

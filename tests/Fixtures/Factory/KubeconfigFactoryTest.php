@@ -13,6 +13,6 @@ final class KubeconfigFactoryTest extends KernelTestCase
         $kubeconfig = KubeconfigFactory::createOne();
 
         $this->assertNotNull($kubeconfig->getId());
-        $this->assertNotNull($kubeconfig->_real()->getName());
+        $this->assertNotNull($kubeconfig->getName());
     }
 }
