@@ -112,6 +112,7 @@ final class KubernetesDumpSourceTest extends TestCase
             $this->buildSource($this->runnerWriting('', successful: false))->download($backup);
             $this->fail('ProcessExecutionException was not thrown');
         } catch (ProcessExecutionException) {
+            // Expected: the assertions below check what the failure left behind.
         }
 
         $this->assertFileDoesNotExist((string) $this->capturedEnv['KUBECONFIG_PATH']);
