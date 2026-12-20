@@ -98,8 +98,19 @@ final class BackupConfigurationTest extends TestCase
         $this->assertSame([BackupConfiguration::PERIODICITY_DAILY], BackupConfiguration::getAvailablePeriodicity());
         $this->assertCount(12, BackupConfiguration::getAvailableTypes());
         $this->assertSame(
-            array_values(array_diff(BackupConfiguration::getAvailableTypes(), [BackupConfiguration::TYPE_RCLONE, BackupConfiguration::TYPE_SFTP])),
-            array_values(BackupConfiguration::getAvailableTypesExept([BackupConfiguration::TYPE_RCLONE, BackupConfiguration::TYPE_SFTP])),
+            [
+                0 => BackupConfiguration::TYPE_OS_INSTANCE,
+                1 => BackupConfiguration::TYPE_MYSQL,
+                2 => BackupConfiguration::TYPE_SQL_SERVER,
+                3 => BackupConfiguration::TYPE_POSTGRESQL,
+                4 => BackupConfiguration::TYPE_SSHFS,
+                5 => BackupConfiguration::TYPE_SSH_RESTIC,
+                6 => BackupConfiguration::TYPE_READ_RESTIC,
+                7 => BackupConfiguration::TYPE_READ_KOPIA,
+                8 => BackupConfiguration::TYPE_SSH_CMD,
+                11 => BackupConfiguration::TYPE_KUBECONFIG,
+            ],
+            BackupConfiguration::getAvailableTypesExept([BackupConfiguration::TYPE_RCLONE, BackupConfiguration::TYPE_SFTP]),
         );
     }
 
