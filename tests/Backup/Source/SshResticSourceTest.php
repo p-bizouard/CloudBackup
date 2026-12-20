@@ -125,6 +125,7 @@ final class SshResticSourceTest extends TestCase
             $this->buildSource($runner)->upload($this->resticBackup());
             $this->fail('ProcessExecutionException was not thrown');
         } catch (ProcessExecutionException) {
+            // Expected: the assertions below check what the failure left behind.
         }
 
         $this->assertCount(1, $runner->calls);
@@ -156,6 +157,7 @@ final class SshResticSourceTest extends TestCase
             $this->buildSource($runner)->upload($backup);
             $this->fail('ProcessExecutionException was not thrown');
         } catch (ProcessExecutionException) {
+            // Expected: the assertions below check what the failure left behind.
         }
 
         $this->assertCount(3, $runner->calls);
