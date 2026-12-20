@@ -55,23 +55,35 @@ final class InventoryApiControllerTest extends WebTestCase
         $client = static::createClient();
         ApiClientFactory::createOne(['clientId' => 'inventory-reader']);
         ApiClientFactory::createOne(['clientId' => 'revoked-reader', 'enabled' => false]);
+        BackupConfigurationFactory::new()->mysql()->create(['name' => 'billing-db']);
 
         $client->request('GET', '/api/inventory.json');
         $this->assertResponseStatusCodeSame(401);
+        $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
 
         $client->request('GET', '/api/inventory.json', server: $this->credentials('inventory-reader', 'wrong-secret'));
         $this->assertResponseStatusCodeSame(401);
+        $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
 
         $client->request('GET', '/api/inventory.yaml', server: $this->credentials('revoked-reader'));
         $this->assertResponseStatusCodeSame(401);
+        $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
     }
 
     public function testAdminSessionIsNotEnoughForTheApi(): void
     {
         $client = $this->createAdminClient();
+        BackupConfigurationFactory::new()->mysql()->create(['name' => 'billing-db']);
 
         $client->request('GET', '/api/inventory.json');
 
         $this->assertResponseStatusCodeSame(403);
+        $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
+    }
+
+    private function assertResponseLeaksNoInventory(string|false $body): void
+    {
+        $this->assertStringNotContainsString('billing-db', (string) $body);
+        $this->assertResponseHeaderNotSame('Content-Type', 'application/json');
     }
 }
