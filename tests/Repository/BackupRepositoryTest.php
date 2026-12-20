@@ -14,6 +14,9 @@ use DateTime;
 
 final class BackupRepositoryTest extends KernelTestCase
 {
+    private const string TWO_DAYS_AGO = '-2 days';
+    private const string YESTERDAY = '-1 day';
+
     private BackupRepository $repository;
 
     protected function setUp(): void
@@ -37,9 +40,9 @@ final class BackupRepositoryTest extends KernelTestCase
         $other = BackupConfigurationFactory::createOne()->_real();
         $this->backup($configuration, 'failed', '-5 days');
         $this->backup($configuration, 'backuped', '-3 days');
-        $this->backup($configuration, 'failed', '-2 days');
-        $this->backup($configuration, 'failed', '-1 day');
-        $this->backup($other, 'failed', '-1 day');
+        $this->backup($configuration, 'failed', self::TWO_DAYS_AGO);
+        $this->backup($configuration, 'failed', self::YESTERDAY);
+        $this->backup($other, 'failed', self::YESTERDAY);
         $current = $this->backup($configuration, 'initialized', 'now');
 
         $this->assertSame(2, $this->repository->countFailedBackupsSinceLastSuccess($current));
@@ -48,8 +51,8 @@ final class BackupRepositoryTest extends KernelTestCase
     public function testCountsEveryFailureWhenThereWasNeverASuccess(): void
     {
         $configuration = BackupConfigurationFactory::createOne()->_real();
-        $this->backup($configuration, 'failed', '-2 days');
-        $this->backup($configuration, 'failed', '-1 day');
+        $this->backup($configuration, 'failed', self::TWO_DAYS_AGO);
+        $this->backup($configuration, 'failed', self::YESTERDAY);
         $current = $this->backup($configuration, 'failed', 'now');
 
         $this->assertSame(2, $this->repository->countFailedBackupsSinceLastSuccess($current));
@@ -60,8 +63,8 @@ final class BackupRepositoryTest extends KernelTestCase
         $configuration = BackupConfigurationFactory::createOne()->_real();
         $other = BackupConfigurationFactory::createOne()->_real();
         $this->backup($configuration, 'backuped', '-3 days');
-        $latest = $this->backup($configuration, 'backuped', '-2 days');
-        $this->backup($configuration, 'failed', '-1 day');
+        $latest = $this->backup($configuration, 'backuped', self::TWO_DAYS_AGO);
+        $this->backup($configuration, 'failed', self::YESTERDAY);
         $this->backup($other, 'backuped', 'now');
 
         $this->assertSame($latest->getId(), $this->repository->findLatestSuccessful($configuration)?->getId());
@@ -70,7 +73,7 @@ final class BackupRepositoryTest extends KernelTestCase
     public function testFindLatestSuccessfulReturnsNullWithoutSuccess(): void
     {
         $configuration = BackupConfigurationFactory::createOne()->_real();
-        $this->backup($configuration, 'failed', '-1 day');
+        $this->backup($configuration, 'failed', self::YESTERDAY);
 
         $this->assertNull($this->repository->findLatestSuccessful($configuration));
     }
