@@ -102,6 +102,7 @@ final class RcloneSourceTest extends TestCase
             $this->buildSource(new ProcessOutcome(false, '', 'permission denied', 1, 'rclone sync'))->upload($backup);
             $this->fail('ProcessExecutionException was not thrown');
         } catch (ProcessExecutionException) {
+            // Expected: the assertions below check what the failure left behind.
         }
 
         $this->assertSame(['error', 'Error executing backup - rclone sync - permission denied'], $this->logsOf($backup)[2]);
