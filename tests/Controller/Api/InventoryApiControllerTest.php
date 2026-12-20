@@ -12,6 +12,8 @@ use App\Tests\WebTestCase;
 
 final class InventoryApiControllerTest extends WebTestCase
 {
+    private const string JSON_INVENTORY_URL = '/api/inventory.json';
+
     /** @return array{PHP_AUTH_USER: string, PHP_AUTH_PW: string} */
     private function credentials(string $clientId, string $secret = ApiClientFactory::PLAIN_SECRET): array
     {
@@ -25,7 +27,7 @@ final class InventoryApiControllerTest extends WebTestCase
         BackupFactory::new()->success()->create(['backupConfiguration' => BackupConfigurationFactory::new()->mysql()->create(['name' => 'billing-db'])]);
         BackupConfigurationFactory::new()->mysql()->create(['name' => 'retired-db', 'enabled' => false]);
 
-        $client->request('GET', '/api/inventory.json', server: $this->credentials('inventory-reader'));
+        $client->request('GET', self::JSON_INVENTORY_URL, server: $this->credentials('inventory-reader'));
 
         $this->assertResponseIsSuccessful();
         $this->assertResponseHeaderSame('Content-Type', 'application/json');
@@ -57,11 +59,11 @@ final class InventoryApiControllerTest extends WebTestCase
         ApiClientFactory::createOne(['clientId' => 'revoked-reader', 'enabled' => false]);
         BackupConfigurationFactory::new()->mysql()->create(['name' => 'billing-db']);
 
-        $client->request('GET', '/api/inventory.json');
+        $client->request('GET', self::JSON_INVENTORY_URL);
         $this->assertResponseStatusCodeSame(401);
         $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
 
-        $client->request('GET', '/api/inventory.json', server: $this->credentials('inventory-reader', 'wrong-secret'));
+        $client->request('GET', self::JSON_INVENTORY_URL, server: $this->credentials('inventory-reader', 'wrong-secret'));
         $this->assertResponseStatusCodeSame(401);
         $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
 
@@ -75,7 +77,7 @@ final class InventoryApiControllerTest extends WebTestCase
         $client = $this->createAdminClient();
         BackupConfigurationFactory::new()->mysql()->create(['name' => 'billing-db']);
 
-        $client->request('GET', '/api/inventory.json');
+        $client->request('GET', self::JSON_INVENTORY_URL);
 
         $this->assertResponseStatusCodeSame(403);
         $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
