@@ -230,7 +230,7 @@ final class BackupServiceTest extends TestCase
         $workflow->method('apply')->willReturnCallback(static function (Backup $b, string $transition) use (&$applied): Marking {
             $applied[] = $transition;
             if ('upload' === $transition) {
-                throw new Exception('upload exploded');
+                throw new TransitionFailed('upload exploded');
             }
 
             return new Marking([$transition => 1]);
@@ -266,7 +266,7 @@ final class BackupServiceTest extends TestCase
         $workflow->method('apply')->willReturnCallback(function (Backup $backup, string $transition) use ($explodingTransition): Marking {
             $this->applied[] = [$backup, $transition];
             if ($transition === $explodingTransition) {
-                throw new Exception(\sprintf('%s exploded', $transition));
+                throw new TransitionFailed(\sprintf('%s exploded', $transition));
             }
 
             return new Marking([$transition => 1]);
@@ -388,4 +388,11 @@ final class BackupServiceTest extends TestCase
         $this->assertSame([[$backup, 'failed']], $this->applied);
         $this->assertSame([$backup], $this->persisted);
     }
+}
+
+/**
+ * Thrown by the fake workflow when a transition is set to fail.
+ */
+final class TransitionFailed extends \RuntimeException
+{
 }
