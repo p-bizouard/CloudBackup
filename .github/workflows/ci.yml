@@ -75,6 +75,12 @@ jobs:
           npm ci
           npm run build
 
+      - name: Migrate the test database and validate the schema
+        run: |
+          php bin/console doctrine:database:create --if-not-exists
+          php bin/console doctrine:migrations:migrate --no-interaction
+          php bin/console doctrine:schema:validate
+
       - name: Run PHPUnit with coverage
         run: |
           vendor/bin/phpunit \
