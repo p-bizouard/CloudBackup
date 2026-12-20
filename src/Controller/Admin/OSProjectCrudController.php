@@ -34,8 +34,8 @@ class OSProjectCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'Openstack projects (for Swift storage or Instance backup)')
             ->setPageTitle('new', 'New Openstack project')
-            ->setPageTitle('detail', fn (OSProject $osProject) => (string) $osProject)
-            ->setPageTitle('edit', fn (OSProject $osProject) => \sprintf('Edit <b>%s</b>', $osProject))
+            ->setPageTitle('detail', static fn (OSProject $osProject) => (string) $osProject)
+            ->setPageTitle('edit', static fn (OSProject $osProject) => \sprintf('Edit <b>%s</b>', $osProject))
         ;
     }
 

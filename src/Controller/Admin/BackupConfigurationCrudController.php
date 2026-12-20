@@ -42,8 +42,8 @@ class BackupConfigurationCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'backup schedulings')
             ->setPageTitle('new', 'New backup scheduling')
-            ->setPageTitle('detail', fn (BackupConfiguration $backupConfiguration) => (string) $backupConfiguration)
-            ->setPageTitle('edit', fn (BackupConfiguration $backupConfiguration) => \sprintf('Edit <b>%s</b>', $backupConfiguration))
+            ->setPageTitle('detail', static fn (BackupConfiguration $backupConfiguration) => (string) $backupConfiguration)
+            ->setPageTitle('edit', static fn (BackupConfiguration $backupConfiguration) => \sprintf('Edit <b>%s</b>', $backupConfiguration))
 
             ->overrideTemplate('crud/detail', 'admin/backup_configuration/detail.html.twig')
         ;
@@ -70,7 +70,7 @@ class BackupConfigurationCrudController extends AbstractCrudController
                 ->setIcon('fas fa-cogs'),
 
             TextField::new('name'),
-            ChoiceField::new('type')->setChoices(function () {
+            ChoiceField::new('type')->setChoices(static function () {
                 $return = [];
                 foreach (BackupConfiguration::getAvailableTypes() as $type) {
                     $return[$type] = $type;
@@ -78,7 +78,7 @@ class BackupConfigurationCrudController extends AbstractCrudController
 
                 return $return;
             }),
-            ChoiceField::new('periodicity')->setChoices(function () {
+            ChoiceField::new('periodicity')->setChoices(static function () {
                 $return = [];
                 foreach (BackupConfiguration::getAvailablePeriodicity() as $periodicity) {
                     $return[$periodicity] = $periodicity;
@@ -220,6 +220,9 @@ class BackupConfigurationCrudController extends AbstractCrudController
         ];
     }
 
+    /**
+     * @param AdminContext<BackupConfiguration> $adminContext
+     */
     #[AdminAction('{entityId}/copy_entity', 'admin_backup_configuration_copy_entity')]
     public function copyEntity(AdminContext $adminContext): RedirectResponse
     {

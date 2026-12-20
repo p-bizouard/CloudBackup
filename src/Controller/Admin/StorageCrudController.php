@@ -41,8 +41,8 @@ class StorageCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'Storages')
             ->setPageTitle('new', 'New storage')
-            ->setPageTitle('detail', fn (Storage $storage) => (string) $storage)
-            ->setPageTitle('edit', fn (Storage $storage) => \sprintf('Edit <b>%s</b>', $storage))
+            ->setPageTitle('detail', static fn (Storage $storage) => (string) $storage)
+            ->setPageTitle('edit', static fn (Storage $storage) => \sprintf('Edit <b>%s</b>', $storage))
         ;
     }
 
@@ -66,7 +66,7 @@ class StorageCrudController extends AbstractCrudController
             FormField::addFieldset('General configuration'),
             TextField::new('name'),
             TextareaField::new('description'),
-            ChoiceField::new('type')->setChoices(function () {
+            ChoiceField::new('type')->setChoices(static function () {
                 $return = [];
                 foreach (Storage::getAvailableTypes() as $type) {
                     $return[$type] = $type;
@@ -104,6 +104,9 @@ class StorageCrudController extends AbstractCrudController
         ];
     }
 
+    /**
+     * @param AdminContext<Storage> $adminContext
+     */
     #[AdminAction('{entityId}/copy_entity', 'admin_storage_copy_entity')]
     public function copyEntity(AdminContext $adminContext): RedirectResponse
     {

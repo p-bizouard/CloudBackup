@@ -90,9 +90,9 @@ class Backup implements Stringable
     {
         if (isset(self::BOOTSTRAP_COLOR[$place])) {
             return self::BOOTSTRAP_COLOR[$place];
-        } else {
-            return self::DEFAULT_BOOTSTRAP_COLOR;
         }
+
+        return self::DEFAULT_BOOTSTRAP_COLOR;
     }
 
     public function getName(bool $timestamp = true): string
@@ -103,17 +103,17 @@ class Backup implements Stringable
                 $this->getBackupConfiguration()->getSlug(),
                 $this->getCreatedAt()->format('Y-m-d')
             );
-        } else {
-            return \sprintf(
-                '%s',
-                $this->getBackupConfiguration()->getSlug(),
-            );
         }
+
+        return \sprintf(
+            '%s',
+            $this->getBackupConfiguration()->getSlug(),
+        );
     }
 
     public function getLogsForReport(): string
     {
-        return implode("\n", array_map(function (Log $log): string {
+        return implode("\n", array_map(static function (Log $log): string {
             return \sprintf('<pre style="color:%s">%s</pre>', $log->getMessageColor(), $log->getMessage());
         }, $this->logs->toArray()));
     }

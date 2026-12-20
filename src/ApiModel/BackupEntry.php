@@ -16,6 +16,6 @@ final class BackupEntry
     #[OA\Property(format: 'date-time', nullable: true)]
     public ?string $date;
 
-    #[OA\Property(description: 'Backup size in bytes.', nullable: true, example: 1073741824)]
+    #[OA\Property(description: 'Backup size in bytes.', example: 1073741824, nullable: true)]
     public ?int $size;
 }

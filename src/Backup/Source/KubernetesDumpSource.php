@@ -1,13 +1,12 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Backup\Source;
 
 use App\Backup\Process\ProcessExecutionException;
 use App\Backup\Storage\ResticStorageBackend;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
+use App\Entity\Kubeconfig;
 use App\Entity\Log;
 use App\Utils\StringUtils;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -92,7 +91,7 @@ final class KubernetesDumpSource extends AbstractBackupSource
 
         $kubeconfig = $backup->getBackupConfiguration()->getKubeconfig();
         $tags = [
-            'host' => null !== $kubeconfig ? $kubeconfig->getName() : 'direct',
+            'host' => $kubeconfig instanceof Kubeconfig ? $kubeconfig->getName() : 'direct',
             'configuration' => $backup->getBackupConfiguration()->getName(),
         ];
 

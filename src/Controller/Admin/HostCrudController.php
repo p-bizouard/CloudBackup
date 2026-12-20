@@ -38,8 +38,8 @@ class HostCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'SSH hosts (sftp, sshfs, custom ssh command to stdout, ...)')
             ->setPageTitle('new', 'New SSH host')
-            ->setPageTitle('detail', fn (Host $host) => (string) $host)
-            ->setPageTitle('edit', fn (Host $host) => \sprintf('Edit <b>%s</b>', $host))
+            ->setPageTitle('detail', static fn (Host $host) => (string) $host)
+            ->setPageTitle('edit', static fn (Host $host) => \sprintf('Edit <b>%s</b>', $host))
         ;
     }
 
@@ -78,6 +78,9 @@ class HostCrudController extends AbstractCrudController
         ];
     }
 
+    /**
+     * @param AdminContext<Host> $adminContext
+     */
     #[AdminAction('{entityId}/copy_entity', 'admin_host_copy_entity')]
     public function copyEntity(AdminContext $adminContext): RedirectResponse
     {

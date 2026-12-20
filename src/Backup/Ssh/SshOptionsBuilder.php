@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Backup\Ssh;
 
 use App\Entity\Host;
@@ -11,7 +9,7 @@ final class SshOptionsBuilder
 {
     public function build(?Host $host): string
     {
-        if (null === $host || null === $host->getSshOptions() || '' === trim((string) $host->getSshOptions())) {
+        if (!$host instanceof Host || null === $host->getSshOptions() || '' === trim((string) $host->getSshOptions())) {
             return '';
         }
 

@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Backup\Source;
 
 use App\Backup\Logging\BackupLogger;
@@ -14,6 +12,7 @@ use App\Backup\Storage\ResticStorageBackend;
 use App\Backup\Storage\StorageBackendRegistry;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
+use App\Entity\Host;
 use App\Entity\Log;
 use InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -51,7 +50,7 @@ final class SshResticSource extends AbstractBackupSource
         $configuration = $backup->getBackupConfiguration();
         $host = $configuration->getHost();
 
-        if (null === $host || null === $host->getPrivateKey()) {
+        if (!$host instanceof Host || null === $host->getPrivateKey()) {
             throw new InvalidArgumentException('SSH restic upload requires a host with a private key.');
         }
 

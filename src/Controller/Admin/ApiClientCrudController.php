@@ -33,8 +33,8 @@ class ApiClientCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'API clients')
             ->setPageTitle('new', 'New API client')
-            ->setPageTitle('detail', fn (ApiClient $apiClient) => (string) $apiClient)
-            ->setPageTitle('edit', fn (ApiClient $apiClient) => \sprintf('Edit <b>%s</b>', $apiClient))
+            ->setPageTitle('detail', static fn (ApiClient $apiClient) => (string) $apiClient)
+            ->setPageTitle('edit', static fn (ApiClient $apiClient) => \sprintf('Edit <b>%s</b>', $apiClient))
         ;
     }
 

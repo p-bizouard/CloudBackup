@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Backup\Ssh;
 
 use Symfony\Component\Filesystem\Filesystem;

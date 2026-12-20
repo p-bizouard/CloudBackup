@@ -87,7 +87,7 @@ class Storage implements Stringable
      */
     public function getOSEnv(): array
     {
-        if (null !== $this->getOSProject()) {
+        if ($this->getOSProject() instanceof OSProject) {
             return [
                 'OS_AUTH_URL' => $this->getOSProject()->getAuthUrl(),
                 'OS_IDENTITY_API_VERSION' => $this->getOSProject()->getIdentityApiVersion(),
@@ -99,9 +99,9 @@ class Storage implements Stringable
                 'OS_PASSWORD' => $this->getOSProject()->getPassword(),
                 'OS_REGION_NAME' => $this->getOSRegionName(),
             ];
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     /**
@@ -115,9 +115,9 @@ class Storage implements Stringable
                 'AWS_SECRET_ACCESS_KEY' => $this->getAwsSecretAccessKey(),
                 'AWS_DEFAULT_REGION' => $this->getAwsDefaultRegion(),
             ];
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     /**

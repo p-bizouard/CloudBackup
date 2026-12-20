@@ -75,12 +75,15 @@ final class InventoryApiControllerTest extends WebTestCase
     public function testAdminSessionIsNotEnoughForTheApi(): void
     {
         $client = $this->createAdminClient();
-        BackupConfigurationFactory::new()->mysql()->create(['name' => 'billing-db']);
+        // A generated name: the debug 403 page quotes the source lines of this test.
+        $name = 'billing-db-'.bin2hex(random_bytes(4));
+        BackupConfigurationFactory::new()->mysql()->create(['name' => $name]);
 
         $client->request('GET', self::JSON_INVENTORY_URL);
 
         $this->assertResponseStatusCodeSame(403);
-        $this->assertResponseLeaksNoInventory($client->getResponse()->getContent());
+        $this->assertStringNotContainsString($name, (string) $client->getResponse()->getContent());
+        $this->assertResponseHeaderNotSame('Content-Type', 'application/json');
     }
 
     private function assertResponseLeaksNoInventory(string|false $body): void
