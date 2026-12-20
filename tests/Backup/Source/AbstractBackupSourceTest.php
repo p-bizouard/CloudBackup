@@ -83,14 +83,17 @@ final class FakeBackupSource extends AbstractBackupSource
 
     public function download(Backup $backup): void
     {
+        // Not exercised: these tests only call failOrLog().
     }
 
     public function cleanupLocal(Backup $backup): void
     {
+        // Not exercised: these tests only call failOrLog().
     }
 
     public function upload(Backup $backup): void
     {
+        // Not exercised: these tests only call failOrLog().
     }
 
     public function exposeFailOrLog(Backup $backup, ProcessOutcome $outcome, string $context): void
