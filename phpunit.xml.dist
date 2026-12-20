@@ -6,6 +6,10 @@
     <ini name="error_reporting" value="-1"/>
     <server name="APP_ENV" value="test" force="true"/>
     <server name="SHELL_VERBOSITY" value="-1"/>
+    <server name="OS_AUTH_URL" value="https://keystone.test:5000/v3" force="true"/>
+    <server name="OS_IDENTITY_API_VERSION" value="3" force="true"/>
+    <server name="OS_USER_DOMAIN_NAME" value="test-users" force="true"/>
+    <server name="OS_PROJECT_DOMAIN_NAME" value="test-projects" force="true"/>
   </php>
   <testsuites>
     <testsuite name="Project Test Suite">
