@@ -113,6 +113,7 @@ final class RcloneStorageBackendTest extends TestCase
             $this->backend($runner)->healthCheck($backup);
             $this->fail('ProcessExecutionException was not thrown');
         } catch (ProcessExecutionException) {
+            // Expected: the assertions below check what the failure left behind.
         }
 
         $this->assertContains(['error', 'Error executing rclone size - null - '], $this->logsOf($backup));
