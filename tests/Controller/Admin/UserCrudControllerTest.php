@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Admin;
 
-use App\Controller\Admin\UserCrudController;
 use App\Entity\User;
 use App\Tests\Fixtures\Factory\UserFactory;
 use App\Tests\WebTestCase;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class UserCrudControllerTest extends WebTestCase
 {
@@ -37,6 +34,7 @@ final class UserCrudControllerTest extends WebTestCase
         $this->assertContains('ROLE_ADMIN', $user->getRoles());
         $this->assertTrue(password_verify('first-login-pass', (string) $user->getPassword()));
     }
+
     public function testCreationWithoutPasswordIsRefusedWithAFormError(): void
     {
         $client = $this->createAdminClient();
@@ -49,28 +47,19 @@ final class UserCrudControllerTest extends WebTestCase
         $this->assertNull($this->repository(User::class)->findOneBy(['email' => 'no-password@example.test']));
     }
 
-    public function testPersistingAUserWithoutPasswordStoresAnUnknownHash(): void
+    public function testEditingWithoutPasswordKeepsTheExistingHash(): void
     {
-        $hasher = $this->createMock(UserPasswordHasherInterface::class);
-        $hasher->expects($this->once())
-            ->method('hashPassword')
-            ->with($this->isInstanceOf(User::class), $this->matchesRegularExpression('/^[0-9a-f]{64}$/'))
-            ->willReturn('random-hash');
-        $user = new User()->setEmail('cas-user@example.test');
+        $client = $this->createAdminClient();
+        $user = UserFactory::createOne(['email' => 'keep-hash@example.test']);
+        $hash = (string) $user->getPassword();
+        $client->request('GET', $this->crudUrl('user', 'edit', (int) $user->getId()));
 
-        new UserCrudController($hasher)->persistEntity($this->createStub(EntityManagerInterface::class), $user);
+        $client->submitForm('saveAndReturn', ['User[email]' => 'renamed@example.test', 'User[plainPassword]' => '']);
 
-        $this->assertSame('random-hash', $user->getPassword());
-    }
-
-    public function testPersistingKeepsAPasswordAlreadyHashed(): void
-    {
-        $hasher = $this->createMock(UserPasswordHasherInterface::class);
-        $hasher->expects($this->never())->method('hashPassword');
-        $user = new User()->setEmail('local@example.test')->setPassword('existing-hash');
-
-        new UserCrudController($hasher)->persistEntity($this->createStub(EntityManagerInterface::class), $user);
-
-        $this->assertSame('existing-hash', $user->getPassword());
+        $this->assertResponseRedirects();
+        $saved = $this->repository(User::class)->find($user->getId());
+        $this->assertNotNull($saved);
+        $this->assertSame('renamed@example.test', $saved->getEmail());
+        $this->assertSame($hash, $saved->getPassword());
     }
 }

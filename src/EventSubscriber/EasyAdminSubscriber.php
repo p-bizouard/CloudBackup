@@ -47,6 +47,10 @@ class EasyAdminSubscriber implements EventSubscriberInterface
             return;
         }
         $this->setPassword($entity);
+
+        if ('' === (string) $entity->getPassword()) {
+            $entity->setPassword($this->userPasswordHasher->hashPassword($entity, bin2hex(random_bytes(32))));
+        }
     }
 
     public function setPassword(User $user): void

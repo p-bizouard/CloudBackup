@@ -77,6 +77,31 @@ final class EasyAdminSubscriberTest extends TestCase
         $this->assertSame('existing-hash', $user->getPassword());
     }
 
+    public function testNewUserWithoutPasswordGetsTheHashOfARandomSecret(): void
+    {
+        $hasher = $this->createMock(UserPasswordHasherInterface::class);
+        $hasher->expects($this->once())
+            ->method('hashPassword')
+            ->with($this->isInstanceOf(User::class), $this->matchesRegularExpression('/^[0-9a-f]{64}$/'))
+            ->willReturn('random-hash');
+        $user = new User()->setEmail('cas-user@example.test');
+
+        new EasyAdminSubscriber($this->createStub(EntityManagerInterface::class), $hasher)->addUser($this->persisted($user));
+
+        $this->assertSame('random-hash', $user->getPassword());
+    }
+
+    public function testNewUserKeepsAPasswordAlreadyHashed(): void
+    {
+        $hasher = $this->createMock(UserPasswordHasherInterface::class);
+        $hasher->expects($this->never())->method('hashPassword');
+        $user = new User()->setEmail('local@example.test')->setPassword('existing-hash');
+
+        new EasyAdminSubscriber($this->createStub(EntityManagerInterface::class), $hasher)->addUser($this->persisted($user));
+
+        $this->assertSame('existing-hash', $user->getPassword());
+    }
+
     public function testIgnoresOtherEntities(): void
     {
         $em = $this->createMock(EntityManagerInterface::class);
