@@ -27,11 +27,10 @@ final class SshKeyMaterializerTest extends TestCase
 
     public function testCleanupToleratesNullAndMissingFiles(): void
     {
+        $this->expectNotToPerformAssertions();
         $materializer = new SshKeyMaterializer();
 
         $materializer->cleanup(null);
         $materializer->cleanup('/tmp/key_does_not_exist_'.bin2hex(random_bytes(4)));
-
-        $this->addToAssertionCount(1);
     }
 }

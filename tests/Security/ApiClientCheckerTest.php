@@ -14,13 +14,12 @@ final class ApiClientCheckerTest extends TestCase
 {
     public function testEnabledClientAndOtherUsersPass(): void
     {
+        $this->expectNotToPerformAssertions();
         $checker = new ApiClientChecker();
 
         $checker->checkPreAuth(new ApiClient()->setEnabled(true));
         $checker->checkPreAuth(new User());
         $checker->checkPostAuth(new ApiClient()->setEnabled(false));
-
-        $this->addToAssertionCount(1);
     }
 
     public function testDisabledClientIsRejectedBeforeAuthentication(): void
