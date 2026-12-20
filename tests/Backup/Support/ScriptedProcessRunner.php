@@ -44,19 +44,7 @@ final class ScriptedProcessRunner implements ProcessRunnerInterface
 
     public function runShell(string $command, array $env = [], ?int $timeoutSeconds = null): ProcessOutcome
     {
-        $files = [];
-        foreach ($this->captureFiles as $key) {
-            if (isset($env[$key]) && is_file((string) $env[$key])) {
-                $files[$key] = (string) file_get_contents((string) $env[$key]);
-            }
-        }
-        preg_match_all('#/tmp/[A-Za-z]+_[A-Za-z0-9]+#', $command, $paths);
-        foreach ($paths[0] as $path) {
-            if (is_file($path)) {
-                $files[$path] = (string) file_get_contents($path);
-            }
-        }
-        $this->calls[] = ['command' => $command, 'env' => $env, 'timeout' => $timeoutSeconds, 'files' => $files];
+        $this->calls[] = ['command' => $command, 'env' => $env, 'timeout' => $timeoutSeconds, 'files' => $this->capturedFiles($command, $env)];
 
         foreach ($this->script as $index => [$pattern, $successful, $output, $errorOutput, $anywhere, $once]) {
             if ($anywhere ? str_contains($command, $pattern) : str_starts_with(ltrim($command), $pattern)) {
@@ -69,6 +57,31 @@ final class ScriptedProcessRunner implements ProcessRunnerInterface
         }
 
         throw new LogicException(\sprintf('Unexpected command: %s', $command));
+    }
+
+    /**
+     * Reads the temporary files a command uses before the source deletes them.
+     *
+     * @param array<string, scalar|null> $env
+     *
+     * @return array<string, string>
+     */
+    private function capturedFiles(string $command, array $env): array
+    {
+        $files = [];
+        foreach ($this->captureFiles as $key) {
+            if (isset($env[$key]) && is_file((string) $env[$key])) {
+                $files[$key] = (string) file_get_contents((string) $env[$key]);
+            }
+        }
+        preg_match_all('#/tmp/[A-Za-z]+_[A-Za-z0-9]+#', $command, $paths);
+        foreach ($paths[0] as $path) {
+            if (is_file($path)) {
+                $files[$path] = (string) file_get_contents($path);
+            }
+        }
+
+        return $files;
     }
 
     /**
