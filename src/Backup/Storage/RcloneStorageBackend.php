@@ -166,7 +166,7 @@ final class RcloneStorageBackend implements StorageBackendInterface
     private function resolveKeepDays(Backup $backup): int
     {
         $keepDaily = max(0, (int) $backup->getBackupConfiguration()->getKeepDaily());
-        $keepWeekly = max(0, (int) $backup->getBackupConfiguration()->getKeepWeekly());
+        $keepWeekly = max(0, $backup->getBackupConfiguration()->getKeepWeekly());
 
         $keepDays = max($keepDaily, $keepWeekly * 7);
 

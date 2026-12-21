@@ -304,12 +304,12 @@ class BackupConfiguration implements Stringable
         return $this;
     }
 
-    public function getKeepWeekly(): ?int
+    public function getKeepWeekly(): int
     {
         return $this->keepWeekly;
     }
 
-    public function setKeepWeekly(?int $keepWeekly): self
+    public function setKeepWeekly(int $keepWeekly): self
     {
         $this->keepWeekly = $keepWeekly;
 
