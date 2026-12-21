@@ -224,7 +224,7 @@ class BackupConfiguration implements Stringable
     public function getResticForgetArgs(): string
     {
         $keepDaily = 0 !== $this->getKeepDaily() ? \sprintf('--keep-daily %s', (int) $this->getKeepDaily()) : null;
-        $keepWeekly = 0 !== $this->getKeepDaily() ? \sprintf('--keep-weekly %s', (int) $this->getKeepWeekly()) : null;
+        $keepWeekly = 0 !== $this->getKeepWeekly() ? \sprintf('--keep-weekly %s', $this->getKeepWeekly()) : null;
 
         return \sprintf('%s %s', $keepDaily, $keepWeekly);
     }

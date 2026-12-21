@@ -13,6 +13,25 @@ use PHPUnit\Framework\TestCase;
 
 final class BackupConfigurationTest extends TestCase
 {
+    /**
+     * @return iterable<string, array{int, int, string}>
+     */
+    public static function resticForgetArgsProvider(): iterable
+    {
+        yield 'both kept' => [7, 4, '--keep-daily 7 --keep-weekly 4'];
+        yield 'weekly only' => [0, 4, ' --keep-weekly 4'];
+        yield 'daily only' => [7, 0, '--keep-daily 7 '];
+        yield 'none' => [0, 0, ' '];
+    }
+
+    #[DataProvider('resticForgetArgsProvider')]
+    public function testResticForgetArgsKeepsEachPeriodOnItsOwnSetting(int $keepDaily, int $keepWeekly, string $expected): void
+    {
+        $config = new BackupConfiguration()->setKeepDaily($keepDaily)->setKeepWeekly($keepWeekly);
+
+        self::assertSame($expected, $config->getResticForgetArgs());
+    }
+
     public function testSkipRcloneCheckDefaultsToFalse(): void
     {
         $config = new BackupConfiguration();
