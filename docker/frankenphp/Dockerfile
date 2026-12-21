@@ -1,4 +1,4 @@
-FROM node:26-alpine AS assets-dev
+FROM node:26.15.1-alpine3.25 AS assets-dev
 ARG NODE_ENV=dev
 ENV NODE_ENV=dev
 
@@ -11,7 +11,7 @@ ENTRYPOINT  ["/bin/sh", "-c"]
 CMD ["npm install && npm run build && npm run watch"]
 
 # Node build stage pinned to native build platform — avoids QEMU on cross-arch builds
-FROM --platform=$BUILDPLATFORM node:26-alpine AS assets-build
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine3.25 AS assets-build
 
 WORKDIR /app
 
