@@ -2,18 +2,19 @@
 
 namespace App\Entity;
 
+use App\Entity\Traits\TimestampableTrait;
 use App\Repository\BackupRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Gedmo\Timestampable\Traits\TimestampableEntity;
+use SortDirection;
 use Stringable;
 
 #[ORM\Entity(repositoryClass: BackupRepository::class)]
 class Backup implements Stringable
 {
-    use TimestampableEntity;
+    use TimestampableTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -30,7 +31,7 @@ class Backup implements Stringable
      * @var Collection<int, Log>
      */
     #[ORM\OneToMany(targetEntity: Log::class, mappedBy: 'backup', cascade: ['remove'])]
-    #[ORM\OrderBy(['id' => 'DESC'])]
+    #[ORM\OrderBy(['id' => SortDirection::Descending])]
     private Collection $logs;
 
     #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]

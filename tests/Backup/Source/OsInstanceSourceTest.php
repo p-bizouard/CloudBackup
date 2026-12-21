@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Backup\Source;
 
-use DateTime;
+use DateTimeImmutable;
 use App\Backup\Logging\BackupLogger;
 use App\Backup\Process\ProcessExecutionException;
 use App\Backup\Path\TemporaryPathResolver;
@@ -330,6 +330,6 @@ final class OsInstanceSourceTest extends TestCase
 
         return new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTimeImmutable('2026-05-16'));
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Backup\Source;
 
-use DateTime;
+use DateTimeImmutable;
 use App\Backup\Storage\StorageBackendInterface;
 use App\Backup\Logging\BackupLogger;
 use App\Backup\Path\TemporaryPathResolver;
@@ -78,7 +78,7 @@ final class DumpSourceTest extends TestCase
             ->setCustomExtension('sql');
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTimeImmutable('2026-05-16'));
 
         $destination = $pathResolver->resolve($backup);
         @unlink($destination);
@@ -106,7 +106,7 @@ final class DumpSourceTest extends TestCase
             ->setDumpCommand('mysqldump db');
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTimeImmutable('2026-05-16'));
 
         $this->expectException(ProcessExecutionException::class);
         $source->download($backup);
@@ -141,7 +141,7 @@ final class DumpSourceTest extends TestCase
             ->setType(BackupConfiguration::TYPE_MYSQL);
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTimeImmutable('2026-05-16'));
 
         $source->upload($backup);
     }
@@ -182,7 +182,7 @@ final class DumpSourceTest extends TestCase
             ->setType(BackupConfiguration::TYPE_MYSQL);
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new DateTime('2026-05-16'));
+            ->setCreatedAt(new DateTimeImmutable('2026-05-16'));
 
         $source->upload($backup);
         // Reaching here means the source did not delegate when the backend is wrong.

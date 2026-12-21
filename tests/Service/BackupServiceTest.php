@@ -11,7 +11,7 @@ use App\Entity\BackupConfiguration;
 use App\Repository\BackupRepository;
 use App\Service\BackupService;
 use Doctrine\ORM\EntityManagerInterface;
-use DateTime;
+use DateTimeImmutable;
 use Exception;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Workflow\Marking;
@@ -30,7 +30,7 @@ final class BackupServiceTest extends TestCase
         $latest = new Backup()
             ->setBackupConfiguration($configuration)
             ->setCurrentPlace('backuped')
-            ->setCreatedAt(new DateTime());
+            ->setCreatedAt(new DateTimeImmutable());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($latest);
@@ -90,7 +90,7 @@ final class BackupServiceTest extends TestCase
         $latest = new Backup()
             ->setBackupConfiguration($configuration)
             ->setCurrentPlace('failed')
-            ->setCreatedAt(new DateTime());
+            ->setCreatedAt(new DateTimeImmutable());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($latest);
@@ -118,7 +118,7 @@ final class BackupServiceTest extends TestCase
         $latest = new Backup()
             ->setBackupConfiguration($configuration)
             ->setCurrentPlace('failed')
-            ->setCreatedAt(new DateTime());
+            ->setCreatedAt(new DateTimeImmutable());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($latest);
@@ -146,7 +146,7 @@ final class BackupServiceTest extends TestCase
         $latest = new Backup()
             ->setBackupConfiguration($configuration)
             ->setCurrentPlace('failed')
-            ->setCreatedAt(new DateTime());
+            ->setCreatedAt(new DateTimeImmutable());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($latest);
@@ -187,7 +187,7 @@ final class BackupServiceTest extends TestCase
         $configuration = new BackupConfiguration()->setName('cfg')->setSlug('cfg');
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new DateTime());
+            ->setCreatedAt(new DateTimeImmutable());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($backup);
@@ -220,7 +220,7 @@ final class BackupServiceTest extends TestCase
         $configuration = new BackupConfiguration()->setName('cfg')->setSlug('cfg');
         $backup = new Backup()
             ->setBackupConfiguration($configuration)
-            ->setCreatedAt(new DateTime());
+            ->setCreatedAt(new DateTimeImmutable());
 
         $repository = $this->createMock(BackupRepository::class);
         $repository->method('findOneBy')->willReturn($backup);
@@ -302,7 +302,7 @@ final class BackupServiceTest extends TestCase
     public function testInitBackupStartsAFreshBackupAfterYesterdaysSuccess(): void
     {
         $configuration = $this->dailyConfiguration();
-        $yesterday = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('backuped')->setCreatedAt(new DateTime('-1 day'));
+        $yesterday = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('backuped')->setCreatedAt(new DateTimeImmutable('-1 day'));
 
         $this->recordingService($yesterday, ['start', 'upload'])->initBackup($configuration);
 
@@ -315,7 +315,7 @@ final class BackupServiceTest extends TestCase
     public function testInitBackupResumesTodaysBackupInProgress(): void
     {
         $configuration = $this->dailyConfiguration();
-        $today = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('download')->setCreatedAt(new DateTime());
+        $today = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('download')->setCreatedAt(new DateTimeImmutable());
 
         $this->recordingService($today, ['dump'])->initBackup($configuration);
 
@@ -326,7 +326,7 @@ final class BackupServiceTest extends TestCase
     public function testInitBackupFailsYesterdaysUnfinishedBackupAndStartsANewOne(): void
     {
         $configuration = $this->dailyConfiguration();
-        $stale = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('upload')->setCreatedAt(new DateTime('-1 day'));
+        $stale = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('upload')->setCreatedAt(new DateTimeImmutable('-1 day'));
 
         $this->recordingService($stale, ['start'])->initBackup($configuration);
 
@@ -340,7 +340,7 @@ final class BackupServiceTest extends TestCase
     public function testInitBackupDoesNotFailAgainAnAlreadyFailedStaleBackup(): void
     {
         $configuration = $this->dailyConfiguration();
-        $stale = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('failed')->setCreatedAt(new DateTime('-1 day'));
+        $stale = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('failed')->setCreatedAt(new DateTimeImmutable('-1 day'));
 
         $this->recordingService($stale, [])->initBackup($configuration);
 
@@ -362,7 +362,7 @@ final class BackupServiceTest extends TestCase
     public function testNonDailyBackupIsNeverTerminalForToday(): void
     {
         $configuration = new BackupConfiguration()->setName('cfg')->setSlug('cfg')->setPeriodicity('weekly');
-        $done = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('backuped')->setCreatedAt(new DateTime());
+        $done = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('backuped')->setCreatedAt(new DateTimeImmutable());
 
         $this->recordingService($done, ['health_check'])->completeBackup($configuration);
 
@@ -372,7 +372,7 @@ final class BackupServiceTest extends TestCase
     public function testCompleteBackupFailsTheWorkflowWhenATransitionThrows(): void
     {
         $configuration = $this->dailyConfiguration();
-        $backup = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('cleanup')->setCreatedAt(new DateTime());
+        $backup = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('cleanup')->setCreatedAt(new DateTimeImmutable());
 
         $this->recordingService($backup, ['health_check', 'forget'], 'health_check')->completeBackup($configuration);
 
