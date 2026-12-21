@@ -49,7 +49,7 @@ class BackupCrudController extends AbstractCrudController
     #[Override]
     public function configureActions(Actions $actions): Actions
     {
-        $startBackup = Action::new('goToStripe', 'Start backup', 'fa fa-play')
+        $startBackup = Action::new('startBackup', 'Start backup', 'fa fa-play')
             ->linkToRoute('app_backup_executebackupstart')
             ->createAsGlobalAction()
             ->setCssClass('btn btn-primary')
