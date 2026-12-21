@@ -3,11 +3,12 @@
 namespace App\Entity;
 
 use Doctrine\DBAL\Types\Types;
+use App\Repository\LogRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
 use Stringable;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: LogRepository::class)]
 class Log implements Stringable
 {
     use TimestampableEntity;

@@ -55,4 +55,16 @@ final class RepositoryWiringTest extends KernelTestCase
         $this->assertInstanceOf(EntityRepository::class, $repository);
         $this->assertSame($entityClass, $repository->getClassName());
     }
+
+    /**
+     * @param class-string $repositoryClass
+     * @param class-string $entityClass
+     */
+    #[DataProvider('repositoryProvider')]
+    public function testEntityManagerReturnsTheCustomRepository(string $repositoryClass, string $entityClass): void
+    {
+        $repository = self::getContainer()->get('doctrine')->getManager()->getRepository($entityClass);
+
+        $this->assertInstanceOf($repositoryClass, $repository);
+    }
 }
