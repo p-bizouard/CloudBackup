@@ -8,7 +8,7 @@ use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Entity\Host;
 use App\Entity\Storage;
-use DateTime;
+use DateTimeImmutable;
 use Symfony\Component\Filesystem\Filesystem;
 
 trait BuildsSshBackups
@@ -58,7 +58,7 @@ trait BuildsSshBackups
             ->setStorage(new Storage()->setType($storageType));
 
         $backup = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('download');
-        $backup->setCreatedAt(new DateTime('2026-02-03'));
+        $backup->setCreatedAt(new DateTimeImmutable('2026-02-03'));
 
         return $backup;
     }

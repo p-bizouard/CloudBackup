@@ -7,7 +7,7 @@ namespace App\Tests\Entity;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Entity\Log;
-use DateTime;
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -17,7 +17,7 @@ final class BackupTest extends TestCase
     {
         $configuration = (new BackupConfiguration())->setSlug($slug);
         $backup = (new Backup())->setBackupConfiguration($configuration);
-        $backup->setCreatedAt(new DateTime('2026-02-03 04:05:06'));
+        $backup->setCreatedAt(new DateTimeImmutable('2026-02-03 04:05:06'));
 
         return $backup;
     }

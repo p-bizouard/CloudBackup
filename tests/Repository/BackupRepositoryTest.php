@@ -10,7 +10,7 @@ use App\Repository\BackupRepository;
 use App\Tests\Fixtures\Factory\BackupConfigurationFactory;
 use App\Tests\Fixtures\Factory\BackupFactory;
 use App\Tests\KernelTestCase;
-use DateTime;
+use DateTimeImmutable;
 
 final class BackupRepositoryTest extends KernelTestCase
 {
@@ -30,7 +30,7 @@ final class BackupRepositoryTest extends KernelTestCase
         return BackupFactory::createOne([
             'backupConfiguration' => $configuration,
             'currentPlace' => $place,
-            'createdAt' => new DateTime($createdAt),
+            'createdAt' => new DateTimeImmutable($createdAt),
         ]);
     }
 

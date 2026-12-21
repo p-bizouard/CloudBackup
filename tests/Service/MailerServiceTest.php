@@ -8,7 +8,7 @@ use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Entity\Log;
 use App\Service\MailerService;
-use DateTime;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -23,7 +23,7 @@ final class MailerServiceTest extends TestCase
     private function failedBackup(): Backup
     {
         $backup = new Backup()->setBackupConfiguration(new BackupConfiguration()->setSlug('db-prod'));
-        $backup->setCreatedAt(new DateTime('2026-02-03'));
+        $backup->setCreatedAt(new DateTimeImmutable('2026-02-03'));
         $backup->addLog(new Log()->setLevel(Log::LOG_ERROR)->setMessage('disk full'));
 
         return $backup;

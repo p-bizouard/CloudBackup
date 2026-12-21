@@ -18,7 +18,7 @@ use App\Entity\Kubeconfig;
 use App\Entity\Storage;
 use App\Tests\Backup\Support\BuildsSshBackups;
 use App\Tests\Backup\Support\RecordsBackupLogs;
-use DateTime;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 final class KubernetesDumpSourceTest extends TestCase
@@ -69,7 +69,7 @@ final class KubernetesDumpSourceTest extends TestCase
             ->setStorage(new Storage()->setType(Storage::TYPE_RESTIC));
 
         $backup = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('download');
-        $backup->setCreatedAt(new DateTime('2026-02-03'));
+        $backup->setCreatedAt(new DateTimeImmutable('2026-02-03'));
 
         return $backup;
     }

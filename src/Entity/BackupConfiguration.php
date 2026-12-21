@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Entity\Traits\TimestampableTrait;
 use App\Repository\BackupConfigurationRepository;
 use App\Validator as AppAssert;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -10,7 +11,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Exception;
 use Gedmo\Mapping\Annotation as Gedmo;
-use Gedmo\Timestampable\Traits\TimestampableEntity;
+use SortDirection;
 use Stringable;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -18,7 +19,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: BackupConfigurationRepository::class)]
 class BackupConfiguration implements Stringable
 {
-    use TimestampableEntity;
+    use TimestampableTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -59,7 +60,7 @@ class BackupConfiguration implements Stringable
      * @var Collection<int, Backup>
      */
     #[ORM\OneToMany(targetEntity: Backup::class, mappedBy: 'backupConfiguration')]
-    #[ORM\OrderBy(['id' => 'DESC'])]
+    #[ORM\OrderBy(['id' => SortDirection::Descending])]
     private Collection $backups;
 
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => true])]
@@ -224,7 +225,7 @@ class BackupConfiguration implements Stringable
     public function getResticForgetArgs(): string
     {
         $keepDaily = 0 !== $this->getKeepDaily() ? \sprintf('--keep-daily %s', (int) $this->getKeepDaily()) : null;
-        $keepWeekly = 0 !== $this->getKeepDaily() ? \sprintf('--keep-weekly %s', (int) $this->getKeepWeekly()) : null;
+        $keepWeekly = 0 !== $this->getKeepWeekly() ? \sprintf('--keep-weekly %s', $this->getKeepWeekly()) : null;
 
         return \sprintf('%s %s', $keepDaily, $keepWeekly);
     }
@@ -304,12 +305,12 @@ class BackupConfiguration implements Stringable
         return $this;
     }
 
-    public function getKeepWeekly(): ?int
+    public function getKeepWeekly(): int
     {
         return $this->keepWeekly;
     }
 
-    public function setKeepWeekly(?int $keepWeekly): self
+    public function setKeepWeekly(int $keepWeekly): self
     {
         $this->keepWeekly = $keepWeekly;
 

@@ -2,13 +2,13 @@
 
 namespace App\Entity;
 
+use App\Entity\Traits\TimestampableTrait;
 use App\Repository\HostRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
-use Gedmo\Timestampable\Traits\TimestampableEntity;
 use Stringable;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: '`host`')]
 class Host implements Stringable
 {
-    use TimestampableEntity;
+    use TimestampableTrait;
     public const SSH_OPTIONS_PATTERN = '/^[a-zA-Z0-9 =,+.\/:_-]*$/';
 
     #[ORM\Id]

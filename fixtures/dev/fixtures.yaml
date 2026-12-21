@@ -293,11 +293,11 @@ App\Entity\Backup:
     failed:
         backupConfiguration: "@daily-failed-instance"
         currentPlace: dump
-        createdAt: <(new DateTime("yesterday"))>
+        createdAt: <(new DateTimeImmutable("yesterday"))>
     failed_check:
         backupConfiguration: "@daily-failed-check"
         currentPlace: health_check
-        createdAt: <(new DateTime("today"))>
+        createdAt: <(new DateTimeImmutable("today"))>
 
 App\Entity\Log:
     log_error:
