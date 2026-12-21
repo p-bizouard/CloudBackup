@@ -25,8 +25,8 @@ class OSInstanceCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'Openstack instances')
             ->setPageTitle('new', 'New Openstack instance')
-            ->setPageTitle('detail', fn (OSInstance $osInstance) => (string) $osInstance)
-            ->setPageTitle('edit', fn (OSInstance $osInstance) => \sprintf('Edit <b>%s</b>', $osInstance))
+            ->setPageTitle('detail', static fn (OSInstance $osInstance) => (string) $osInstance)
+            ->setPageTitle('edit', static fn (OSInstance $osInstance) => \sprintf('Edit <b>%s</b>', $osInstance))
         ;
     }
 

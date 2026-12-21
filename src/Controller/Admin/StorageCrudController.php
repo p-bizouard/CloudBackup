@@ -4,7 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Storage;
 use Doctrine\ORM\EntityManagerInterface;
-use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminAction;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -41,8 +41,8 @@ class StorageCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'Storages')
             ->setPageTitle('new', 'New storage')
-            ->setPageTitle('detail', fn (Storage $storage) => (string) $storage)
-            ->setPageTitle('edit', fn (Storage $storage) => \sprintf('Edit <b>%s</b>', $storage))
+            ->setPageTitle('detail', static fn (Storage $storage) => (string) $storage)
+            ->setPageTitle('edit', static fn (Storage $storage) => \sprintf('Edit <b>%s</b>', $storage))
         ;
     }
 
@@ -66,7 +66,7 @@ class StorageCrudController extends AbstractCrudController
             FormField::addFieldset('General configuration'),
             TextField::new('name'),
             TextareaField::new('description'),
-            ChoiceField::new('type')->setChoices(function () {
+            ChoiceField::new('type')->setChoices(static function () {
                 $return = [];
                 foreach (Storage::getAvailableTypes() as $type) {
                     $return[$type] = $type;
@@ -104,7 +104,10 @@ class StorageCrudController extends AbstractCrudController
         ];
     }
 
-    #[AdminAction('{entityId}/copy_entity', 'admin_storage_copy_entity')]
+    /**
+     * @param AdminContext<Storage> $adminContext
+     */
+    #[AdminRoute(path: '/{entityId}/copy_entity', name: 'copy_entity')]
     public function copyEntity(AdminContext $adminContext): RedirectResponse
     {
         /** @var Storage */

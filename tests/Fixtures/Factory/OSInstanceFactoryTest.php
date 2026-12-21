@@ -13,8 +13,8 @@ final class OSInstanceFactoryTest extends KernelTestCase
         $osInstance = OSInstanceFactory::createOne();
 
         $this->assertNotNull($osInstance->getId());
-        $this->assertNotNull($osInstance->_real()->getName());
-        $this->assertNotNull($osInstance->_real()->getOSRegionName());
-        $this->assertNotNull($osInstance->_real()->getOSProject());
+        $this->assertNotNull($osInstance->getName());
+        $this->assertNotNull($osInstance->getOSRegionName());
+        $this->assertNotNull($osInstance->getOSProject());
     }
 }

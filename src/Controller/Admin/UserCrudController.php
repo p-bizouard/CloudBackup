@@ -26,8 +26,8 @@ class UserCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'Users list')
             ->setPageTitle('new', 'New user')
-            ->setPageTitle('detail', fn (User $user) => (string) $user)
-            ->setPageTitle('edit', fn (User $user) => \sprintf('Edit <b>%s</b>', $user->getEmail()))
+            ->setPageTitle('detail', static fn (User $user) => (string) $user)
+            ->setPageTitle('edit', static fn (User $user) => \sprintf('Edit <b>%s</b>', $user->getEmail()))
         ;
     }
 

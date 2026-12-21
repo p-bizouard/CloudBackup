@@ -13,6 +13,6 @@ final class UserFactoryTest extends KernelTestCase
         $user = UserFactory::createOne();
 
         $this->assertNotNull($user->getId());
-        $this->assertTrue(password_verify(UserFactory::PLAIN_PASSWORD, $user->_real()->getPassword()));
+        $this->assertTrue(password_verify(UserFactory::PLAIN_PASSWORD, $user->getPassword()));
     }
 }

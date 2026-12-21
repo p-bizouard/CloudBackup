@@ -30,7 +30,7 @@ class EasyAdminSubscriber implements EventSubscriberInterface
     {
         $entity = $beforeEntityUpdatedEvent->getEntityInstance();
 
-        if (!($entity instanceof User)) {
+        if (!$entity instanceof User) {
             return;
         }
         $this->setPassword($entity);
@@ -43,7 +43,7 @@ class EasyAdminSubscriber implements EventSubscriberInterface
     {
         $entity = $beforeEntityPersistedEvent->getEntityInstance();
 
-        if (!($entity instanceof User)) {
+        if (!$entity instanceof User) {
             return;
         }
         $this->setPassword($entity);
@@ -64,6 +64,7 @@ class EasyAdminSubscriber implements EventSubscriberInterface
                     $pass
                 )
             );
+            $user->setPlainPassword(null);
             $this->entityManager->persist($user);
             $this->entityManager->flush();
         }

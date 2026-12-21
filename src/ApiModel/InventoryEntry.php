@@ -31,7 +31,7 @@ final class InventoryEntry
         public int $id,
         #[OA\Property(example: 'prod-postgres')]
         public string $name,
-        #[OA\Property(enum: self::TYPES, example: BackupConfiguration::TYPE_POSTGRESQL)]
+        #[OA\Property(example: BackupConfiguration::TYPE_POSTGRESQL, enum: self::TYPES)]
         public string $type,
         #[OA\Property(description: 'Minimum expected backup size in bytes.', nullable: true)]
         public ?int $expectedSize = null,

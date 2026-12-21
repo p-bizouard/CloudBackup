@@ -45,15 +45,4 @@ final class UserTest extends TestCase
         $this->assertEqualsCanonicalizing(['ROLE_ADMIN', 'ROLE_USER'], array_values($user->getRoles()));
         $this->assertCount(2, $user->getRoles());
     }
-
-    public function testEraseCredentialsClearsPlainPassword(): void
-    {
-        $user = (new User())->setPassword('hashed');
-        $user->setPlainPassword('plain');
-
-        $user->eraseCredentials();
-
-        $this->assertNull($user->getPlainPassword());
-        $this->assertSame('hashed', $user->getPassword());
-    }
 }

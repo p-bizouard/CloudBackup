@@ -71,7 +71,7 @@ final class InventoryBuilder
 
     private function buildBackupEntry(?Backup $backup): ?BackupEntry
     {
-        if (null === $backup) {
+        if (!$backup instanceof Backup) {
             return null;
         }
 

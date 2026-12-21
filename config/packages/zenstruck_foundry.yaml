@@ -1,5 +1,9 @@
 when@dev: &dev
     zenstruck_foundry:
+        enable_auto_refresh_with_lazy_objects: true
+        orm:
+            reset:
+                mode: schema
         persistence:
             flush_once: true
 

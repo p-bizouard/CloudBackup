@@ -2,6 +2,8 @@
 
 namespace App\Tests\Service\Inventory;
 
+use App\ApiModel\DbConnectionEntry;
+use Closure;
 use App\ApiModel\HostEntry;
 use App\ApiModel\InventoryEntry;
 use App\Entity\BackupConfiguration;
@@ -69,7 +71,7 @@ final class InventoryBuilderTest extends TestCase
         $pgBuilder = $this->makeDumpFragmentBuilder(
             supports: true,
             apply: static function (BackupConfiguration $cfg, InventoryEntry $entry): void {
-                $entry->postgresql = new \App\ApiModel\DbConnectionEntry(host: 'localhost', port: null, user: null, database: null);
+                $entry->postgresql = new DbConnectionEntry(host: 'localhost', port: null, user: null, database: null);
             },
         );
 
@@ -88,7 +90,7 @@ final class InventoryBuilderTest extends TestCase
             ->setType(BackupConfiguration::TYPE_MYSQL);
 
         $dbBuilder = $this->makeDumpFragmentBuilder(true, static function (BackupConfiguration $cfg, InventoryEntry $entry): void {
-            $entry->mysql = new \App\ApiModel\DbConnectionEntry(host: 'localhost', port: null, user: null, database: null);
+            $entry->mysql = new DbConnectionEntry(host: 'localhost', port: null, user: null, database: null);
         });
         $hostBuilder = $this->makeBuilder(true, static function (BackupConfiguration $cfg, InventoryEntry $entry): void {
             $entry->host = new HostEntry(name: 'srv', ip: '1.2.3.4');
@@ -119,12 +121,12 @@ final class InventoryBuilderTest extends TestCase
     }
 
     /**
-     * @param \Closure(BackupConfiguration, InventoryEntry): void $apply
+     * @param Closure(BackupConfiguration, InventoryEntry): void $apply
      */
-    private function makeBuilder(bool $supports, \Closure $apply): BackupConfigurationInventoryBuilderInterface
+    private function makeBuilder(bool $supports, Closure $apply): BackupConfigurationInventoryBuilderInterface
     {
         return new class($supports, $apply) implements BackupConfigurationInventoryBuilderInterface {
-            public function __construct(private readonly bool $supports, private readonly \Closure $apply)
+            public function __construct(private readonly bool $supports, private readonly Closure $apply)
             {
             }
 
@@ -141,12 +143,12 @@ final class InventoryBuilderTest extends TestCase
     }
 
     /**
-     * @param \Closure(BackupConfiguration, InventoryEntry): void $apply
+     * @param Closure(BackupConfiguration, InventoryEntry): void $apply
      */
-    private function makeDumpFragmentBuilder(bool $supports, \Closure $apply): DumpFragmentInventoryBuilderInterface
+    private function makeDumpFragmentBuilder(bool $supports, Closure $apply): DumpFragmentInventoryBuilderInterface
     {
         return new class($supports, $apply) implements DumpFragmentInventoryBuilderInterface {
-            public function __construct(private readonly bool $supports, private readonly \Closure $apply)
+            public function __construct(private readonly bool $supports, private readonly Closure $apply)
             {
             }
 

@@ -13,8 +13,8 @@ final class LogFactoryTest extends KernelTestCase
         $log = LogFactory::createOne();
 
         $this->assertNotNull($log->getId());
-        $this->assertNotEmpty($log->_real()->getMessage());
-        $this->assertNotEmpty($log->_real()->getLevel());
-        $this->assertNotNull($log->_real()->getBackup());
+        $this->assertNotEmpty($log->getMessage());
+        $this->assertNotEmpty($log->getLevel());
+        $this->assertNotNull($log->getBackup());
     }
 }

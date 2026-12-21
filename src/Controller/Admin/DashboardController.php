@@ -2,16 +2,7 @@
 
 namespace App\Controller\Admin;
 
-use App\Entity\ApiClient;
-use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
-use App\Entity\Host;
-use App\Entity\Kubeconfig;
-use App\Entity\Log;
-use App\Entity\OSInstance;
-use App\Entity\OSProject;
-use App\Entity\Storage;
-use App\Entity\User;
 use App\Repository\BackupConfigurationRepository;
 use App\Service\Inventory\InventoryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
@@ -96,19 +87,19 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linktoDashboard('Dashboard', 'fa fa-home');
 
         yield MenuItem::section('Configuration');
-        yield MenuItem::linkToCrud('Users', 'fas fa-users', User::class);
-        yield MenuItem::linkToCrud('Openstack projects', 'fas fa-folder-open', OSProject::class);
-        yield MenuItem::linkToCrud('Storages', 'fas fa-hdd', Storage::class);
-        yield MenuItem::linkToCrud('Logs', 'fas fa-volume-up', Log::class);
-        yield MenuItem::linkToCrud('API clients', 'fas fa-key', ApiClient::class);
+        yield MenuItem::linkTo(UserCrudController::class, 'Users', 'fas fa-users');
+        yield MenuItem::linkTo(OSProjectCrudController::class, 'Openstack projects', 'fas fa-folder-open');
+        yield MenuItem::linkTo(StorageCrudController::class, 'Storages', 'fas fa-hdd');
+        yield MenuItem::linkTo(LogCrudController::class, 'Logs', 'fas fa-volume-up');
+        yield MenuItem::linkTo(ApiClientCrudController::class, 'API clients', 'fas fa-key');
 
         yield MenuItem::section('Sources');
-        yield MenuItem::linkToCrud('Openstack instances', 'fas fa-cloud', OSInstance::class);
-        yield MenuItem::linkToCrud('SSH hosts', 'fas fa-server', Host::class);
-        yield MenuItem::linkToCrud('Kubeconfigs', 'far fa-life-ring', Kubeconfig::class);
+        yield MenuItem::linkTo(OSInstanceCrudController::class, 'Openstack instances', 'fas fa-cloud');
+        yield MenuItem::linkTo(HostCrudController::class, 'SSH hosts', 'fas fa-server');
+        yield MenuItem::linkTo(KubeconfigCrudController::class, 'Kubeconfigs', 'far fa-life-ring');
 
         yield MenuItem::section('Backups');
-        yield MenuItem::linkToCrud('Schedulings', 'fas fa-cogs', BackupConfiguration::class);
-        yield MenuItem::linkToCrud('Backups', 'fas fa-save', Backup::class);
+        yield MenuItem::linkTo(BackupConfigurationCrudController::class, 'Schedulings', 'fas fa-cogs');
+        yield MenuItem::linkTo(BackupCrudController::class, 'Backups', 'fas fa-save');
     }
 }

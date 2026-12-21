@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Fixtures\Factory;
 
+use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 use App\Entity\BackupConfiguration;
-use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
 
 /**
- * @extends PersistentProxyObjectFactory<BackupConfiguration>
+ * @extends PersistentObjectFactory<BackupConfiguration>
  */
-final class BackupConfigurationFactory extends PersistentProxyObjectFactory
+final class BackupConfigurationFactory extends PersistentObjectFactory
 {
     public static function class(): string
     {

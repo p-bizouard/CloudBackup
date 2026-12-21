@@ -139,9 +139,4 @@ class ApiClient implements UserInterface, PasswordAuthenticatedUserInterface, St
     {
         return (string) $this->clientId;
     }
-
-    public function eraseCredentials(): void
-    {
-        $this->plainSecret = null;
-    }
 }

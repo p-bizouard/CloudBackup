@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Backup\Path;
 
 use App\Entity\Backup;

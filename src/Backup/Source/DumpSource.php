@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Backup\Source;
 
 use App\Backup\Logging\BackupLogger;
@@ -14,6 +12,7 @@ use App\Backup\Storage\ResticStorageBackend;
 use App\Backup\Storage\StorageBackendRegistry;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
+use App\Entity\Host;
 use App\Entity\Log;
 use App\Utils\StringUtils;
 use InvalidArgumentException;
@@ -56,7 +55,7 @@ final class DumpSource extends AbstractBackupSource
         $privateKeyPath = null;
 
         try {
-            if (null !== $host) {
+            if ($host instanceof Host) {
                 $privateKeyPath = null !== $host->getPrivateKey() ? $this->sshKeyMaterializer->writeTempKey((string) $host->getPrivateKey()) : null;
                 $privateKeyString = null !== $privateKeyPath ? '-i ${PRIVATE_KEY_PATH}' : null;
                 $sshpass = null !== $host->getPassword() ? 'sshpass -p ${SSHPASS}' : null;
@@ -131,7 +130,7 @@ final class DumpSource extends AbstractBackupSource
 
         $host = $backup->getBackupConfiguration()->getHost();
         $tags = [
-            'host' => null !== $host ? $host->getSlug() : 'direct',
+            'host' => $host instanceof Host ? $host->getSlug() : 'direct',
             'configuration' => $backup->getBackupConfiguration()->getName(),
         ];
 
@@ -170,7 +169,7 @@ final class DumpSource extends AbstractBackupSource
         $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $host = $backup->getBackupConfiguration()->getHost();
-        if (null === $host) {
+        if (!$host instanceof Host) {
             $message = 'Remote cleanup requires a host on the backup configuration';
             $this->backupLogger->log($backup, Log::LOG_ERROR, $message);
             throw new InvalidArgumentException($message);

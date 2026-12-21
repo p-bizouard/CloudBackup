@@ -4,7 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Host;
 use Doctrine\Persistence\ManagerRegistry;
-use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminAction;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -38,8 +38,8 @@ class HostCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'SSH hosts (sftp, sshfs, custom ssh command to stdout, ...)')
             ->setPageTitle('new', 'New SSH host')
-            ->setPageTitle('detail', fn (Host $host) => (string) $host)
-            ->setPageTitle('edit', fn (Host $host) => \sprintf('Edit <b>%s</b>', $host))
+            ->setPageTitle('detail', static fn (Host $host) => (string) $host)
+            ->setPageTitle('edit', static fn (Host $host) => \sprintf('Edit <b>%s</b>', $host))
         ;
     }
 
@@ -78,7 +78,10 @@ class HostCrudController extends AbstractCrudController
         ];
     }
 
-    #[AdminAction('{entityId}/copy_entity', 'admin_host_copy_entity')]
+    /**
+     * @param AdminContext<Host> $adminContext
+     */
+    #[AdminRoute(path: '/{entityId}/copy_entity', name: 'copy_entity')]
     public function copyEntity(AdminContext $adminContext): RedirectResponse
     {
         /** @var Host */

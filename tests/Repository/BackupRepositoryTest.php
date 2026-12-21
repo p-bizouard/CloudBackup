@@ -31,13 +31,13 @@ final class BackupRepositoryTest extends KernelTestCase
             'backupConfiguration' => $configuration,
             'currentPlace' => $place,
             'createdAt' => new DateTime($createdAt),
-        ])->_real();
+        ]);
     }
 
     public function testCountsOnlyFailuresSinceTheLastSuccessOfTheSameConfiguration(): void
     {
-        $configuration = BackupConfigurationFactory::createOne()->_real();
-        $other = BackupConfigurationFactory::createOne()->_real();
+        $configuration = BackupConfigurationFactory::createOne();
+        $other = BackupConfigurationFactory::createOne();
         $this->backup($configuration, 'failed', '-5 days');
         $this->backup($configuration, 'backuped', '-3 days');
         $this->backup($configuration, 'failed', self::TWO_DAYS_AGO);
@@ -50,7 +50,7 @@ final class BackupRepositoryTest extends KernelTestCase
 
     public function testCountsEveryFailureWhenThereWasNeverASuccess(): void
     {
-        $configuration = BackupConfigurationFactory::createOne()->_real();
+        $configuration = BackupConfigurationFactory::createOne();
         $this->backup($configuration, 'failed', self::TWO_DAYS_AGO);
         $this->backup($configuration, 'failed', self::YESTERDAY);
         $current = $this->backup($configuration, 'failed', 'now');
@@ -60,8 +60,8 @@ final class BackupRepositoryTest extends KernelTestCase
 
     public function testFindLatestSuccessfulReturnsTheNewestBackupedOfTheConfiguration(): void
     {
-        $configuration = BackupConfigurationFactory::createOne()->_real();
-        $other = BackupConfigurationFactory::createOne()->_real();
+        $configuration = BackupConfigurationFactory::createOne();
+        $other = BackupConfigurationFactory::createOne();
         $this->backup($configuration, 'backuped', '-3 days');
         $latest = $this->backup($configuration, 'backuped', self::TWO_DAYS_AGO);
         $this->backup($configuration, 'failed', self::YESTERDAY);
@@ -72,7 +72,7 @@ final class BackupRepositoryTest extends KernelTestCase
 
     public function testFindLatestSuccessfulReturnsNullWithoutSuccess(): void
     {
-        $configuration = BackupConfigurationFactory::createOne()->_real();
+        $configuration = BackupConfigurationFactory::createOne();
         $this->backup($configuration, 'failed', self::YESTERDAY);
 
         $this->assertNull($this->repository->findLatestSuccessful($configuration));

@@ -29,7 +29,7 @@ class BackupController extends AbstractController
         set_time_limit(0);
 
         $arrayInput = new ArrayInput([
-            'command' => BackupStartCommand::getDefaultName(),
+            'command' => BackupStartCommand::NAME,
         ]);
 
         $application = new Application($this->kernel);

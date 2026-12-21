@@ -13,7 +13,7 @@ final class BackupFactoryTest extends KernelTestCase
         $backup = BackupFactory::createOne();
 
         $this->assertNotNull($backup->getId());
-        $this->assertNotEmpty($backup->_real()->getCurrentPlace());
-        $this->assertNotNull($backup->_real()->getBackupConfiguration());
+        $this->assertNotEmpty($backup->getCurrentPlace());
+        $this->assertNotNull($backup->getBackupConfiguration());
     }
 }

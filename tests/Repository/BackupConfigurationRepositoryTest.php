@@ -14,12 +14,12 @@ final class BackupConfigurationRepositoryTest extends KernelTestCase
 {
     public function testEnabledConfigurationsComeWithTheirLatestBackupOnlyOrderedByTypeThenName(): void
     {
-        $withBackups = BackupConfigurationFactory::new()->mysql()->create(['name' => 'zeta'])->_real();
-        $withoutBackup = BackupConfigurationFactory::new()->mysql()->create(['name' => 'alpha'])->_real();
-        $rclone = BackupConfigurationFactory::new()->rclone()->create(['name' => 'beta'])->_real();
+        $withBackups = BackupConfigurationFactory::new()->mysql()->create(['name' => 'zeta']);
+        $withoutBackup = BackupConfigurationFactory::new()->mysql()->create(['name' => 'alpha']);
+        $rclone = BackupConfigurationFactory::new()->rclone()->create(['name' => 'beta']);
         BackupConfigurationFactory::new()->mysql()->create(['name' => 'disabled', 'enabled' => false]);
         BackupFactory::createOne(['backupConfiguration' => $withBackups, 'currentPlace' => 'backuped']);
-        $latest = BackupFactory::createOne(['backupConfiguration' => $withBackups, 'currentPlace' => 'failed'])->_real();
+        $latest = BackupFactory::createOne(['backupConfiguration' => $withBackups, 'currentPlace' => 'failed']);
         BackupFactory::createOne(['backupConfiguration' => $rclone]);
         $this->em()->clear();
 

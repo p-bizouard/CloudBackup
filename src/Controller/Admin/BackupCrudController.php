@@ -37,8 +37,8 @@ class BackupCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'backups')
             ->setPageTitle('new', 'New sauvegardes')
-            ->setPageTitle('detail', fn (Backup $backup) => (string) $backup)
-            ->setPageTitle('edit', fn (Backup $backup) => \sprintf('Edit <b>%s</b>', $backup))
+            ->setPageTitle('detail', static fn (Backup $backup) => (string) $backup)
+            ->setPageTitle('edit', static fn (Backup $backup) => \sprintf('Edit <b>%s</b>', $backup))
 
             ->overrideTemplate('crud/detail', 'admin/backup/detail.html.twig')
 
@@ -83,7 +83,7 @@ class BackupCrudController extends AbstractCrudController
                 ->setLabel('Scheduling')
                 ->hideOnForm(),
             ChoiceField::new('backupConfiguration.type')
-                ->setChoices(function () {
+                ->setChoices(static function () {
                     $return = [];
                     foreach (BackupConfiguration::getAvailableTypes() as $type) {
                         $return[$type] = $type;

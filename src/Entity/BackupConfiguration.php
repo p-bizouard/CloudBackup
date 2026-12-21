@@ -148,9 +148,8 @@ class BackupConfiguration implements Stringable
     {
         if (self::PERIODICITY_DAILY === $this->getPeriodicity()) {
             return 'Y-m-d';
-        } else {
-            throw new Exception('Invalid periodicity');
         }
+        throw new Exception('Invalid periodicity');
     }
 
     public function getLastBackup(): ?Backup
@@ -201,7 +200,7 @@ class BackupConfiguration implements Stringable
      */
     public static function getAvailableTypesExept(array $except): array
     {
-        return array_filter(self::getAvailableTypes(), function ($type) use ($except) {
+        return array_filter(self::getAvailableTypes(), static function ($type) use ($except) {
             return !\in_array($type, $except);
         });
     }
@@ -235,7 +234,7 @@ class BackupConfiguration implements Stringable
      */
     public function getResticEnv(): array
     {
-        if (null === $this->getStorage() || null === $this->getStorage()->getResticRepo()) {
+        if (!$this->getStorage() instanceof Storage || null === $this->getStorage()->getResticRepo()) {
             return [];
         }
 
@@ -250,7 +249,7 @@ class BackupConfiguration implements Stringable
      */
     public function getKopiaEnv(): array
     {
-        if (null === $this->getStorage() || null === $this->getStorage()->getKopiaPassword()) {
+        if (!$this->getStorage() instanceof Storage || null === $this->getStorage()->getKopiaPassword()) {
             return [];
         }
 

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Fixtures\Factory;
 
+use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 use App\Entity\ApiClient;
-use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
 
 /**
- * @extends PersistentProxyObjectFactory<ApiClient>
+ * @extends PersistentObjectFactory<ApiClient>
  */
-final class ApiClientFactory extends PersistentProxyObjectFactory
+final class ApiClientFactory extends PersistentObjectFactory
 {
     public const string PLAIN_SECRET = 'secret';
     private const string PLAIN_SECRET_BCRYPT_HASH = '$2y$04$HpK2zr7ZF9I0LyL4adukq.Gzd/nAhoeoR/rbAiKRWLLZj6Iktyq4C';

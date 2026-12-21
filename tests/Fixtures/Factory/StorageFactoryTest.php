@@ -13,7 +13,7 @@ final class StorageFactoryTest extends KernelTestCase
         $storage = StorageFactory::createOne();
 
         $this->assertNotNull($storage->getId());
-        $this->assertNotNull($storage->_real()->getName());
-        $this->assertNotNull($storage->_real()->getType());
+        $this->assertNotNull($storage->getName());
+        $this->assertNotNull($storage->getType());
     }
 }

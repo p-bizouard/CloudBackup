@@ -28,7 +28,7 @@ class KubeconfigCrudController extends AbstractCrudController
         return $crud
             ->setPageTitle('index', 'Kubeconfigs')
             ->setPageTitle('new', 'New Kubeconfig')
-            ->setPageTitle('detail', fn (Kubeconfig $kubeconfig) => (string) $kubeconfig)
+            ->setPageTitle('detail', static fn (Kubeconfig $kubeconfig) => (string) $kubeconfig)
             // ->setPageTitle('edit', fn (Kubeconfig $host) => \sprintf('Edit <b>%s</b>', $host))
         ;
     }

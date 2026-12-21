@@ -20,7 +20,7 @@ abstract class WebTestCase extends SymfonyWebTestCase
     {
         $client = static::createClient();
         $admin = UserFactory::new()->admin()->create();
-        $client->loginUser($admin->_real());
+        $client->loginUser($admin);
 
         return $client;
     }
