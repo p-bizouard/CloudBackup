@@ -6,6 +6,8 @@ namespace App\Tests\Backup\Logging;
 
 use App\Backup\Logging\BackupLogger;
 use App\Entity\Backup;
+use App\Entity\BackupConfiguration;
+use App\Entity\Host;
 use App\Entity\Log;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
@@ -73,5 +75,34 @@ final class BackupLoggerTest extends TestCase
 
         self::assertStringNotContainsString('<b>', $out);
         self::assertStringContainsString('"a":', $out);
+    }
+
+    public function testLogMasksTheConfigurationSecretsBeforeStoringAndForwarding(): void
+    {
+        $backup = new Backup()->setBackupConfiguration(
+            new BackupConfiguration()->setHost(new Host()->setPassword('hunter22'))
+        );
+        $psr = $this->createMock(LoggerInterface::class);
+        $psr->expects($this->once())->method('error')->with('ssh: auth with *** failed, PGPASSWORD=*** pg_dump');
+
+        new BackupLogger($psr, $this->createStub(EntityManagerInterface::class))
+            ->log($backup, Log::LOG_ERROR, "ssh: auth with hunter22 failed, PGPASSWORD='other' pg_dump");
+
+        self::assertSame('ssh: auth with *** failed, PGPASSWORD=*** pg_dump', $backup->getLogs()->first()->getMessage());
+    }
+
+    public function testDebugGoesToThePsrLoggerOnlyAndIsMasked(): void
+    {
+        $backup = new Backup();
+        $psr = $this->createMock(LoggerInterface::class);
+        $em = $this->createMock(EntityManagerInterface::class);
+
+        $psr->expects($this->once())->method('debug')->with('GuardAll MYSQL_PWD=***');
+        $em->expects($this->never())->method('persist');
+        $em->expects($this->never())->method('flush');
+
+        new BackupLogger($psr, $em)->debug($backup, 'GuardAll MYSQL_PWD=x1');
+
+        self::assertCount(0, $backup->getLogs());
     }
 }

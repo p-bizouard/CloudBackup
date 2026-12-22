@@ -6,6 +6,9 @@ namespace App\Tests\Entity;
 
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
+use App\Entity\Host;
+use App\Entity\OSInstance;
+use App\Entity\OSProject;
 use App\Entity\Storage;
 use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -198,5 +201,28 @@ final class BackupConfigurationTest extends TestCase
 
         $this->assertFalse($configuration->getEnabled());
         $this->assertFalse($configuration->isEnabled());
+    }
+
+    public function testSecretsGatherEveryCredentialHandedToACommand(): void
+    {
+        $configuration = new BackupConfiguration()
+            ->setHost(new Host()->setPassword('host-pass')->setPrivateKey('host-key'))
+            ->setStorage(new Storage()
+                ->setResticPassword('restic-pass')
+                ->setAwsSecretAccessKey('aws-secret')
+                ->setKopiaPassword('kopia-pass')
+                ->setOsProject(new OSProject()->setPassword('storage-os-pass')))
+            ->setOsInstance(new OSInstance()->setOSProject(new OSProject()->setPassword('instance-os-pass')));
+
+        $this->assertSame(
+            ['host-pass', 'host-key', 'restic-pass', 'aws-secret', 'kopia-pass', 'storage-os-pass', 'instance-os-pass'],
+            $configuration->getSecrets(),
+        );
+    }
+
+    public function testSecretsAreEmptyWithoutCredentials(): void
+    {
+        $this->assertSame([], new BackupConfiguration()->setHost(new Host())->getSecrets());
+        $this->assertSame([], new BackupConfiguration()->getSecrets());
     }
 }

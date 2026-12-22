@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Backup\Logging\BackupLogger;
+use App\Backup\Process\ProcessExecutionException;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Entity\Log;
@@ -34,19 +35,19 @@ final class BackupService
 
         $workflow = $this->workflowRegistry->get($backup);
 
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s. CurrentState : %s', self::class, __FUNCTION__, $backup->getCurrentPlace()));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s. CurrentState : %s', self::class, __FUNCTION__, $backup->getCurrentPlace()));
 
         if ('backuped' === $backup->getCurrentPlace()) {
             $backup = new Backup();
             $backup->setBackupConfiguration($backupConfiguration);
         } elseif ('initialized' !== $backup->getCurrentPlace()) {
-            $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('Resume backup with current state %s', $backup->getCurrentPlace()));
+            $this->backupLogger->debug($backup, \sprintf('Resume backup with current state %s', $backup->getCurrentPlace()));
 
             $isStale = $backup->getCreatedAt()->format('Y-m-d') !== $now->format('Y-m-d')
                 && BackupConfiguration::PERIODICITY_DAILY === $backupConfiguration->getPeriodicity();
 
             if ($isStale) {
-                $this->backupLogger->log($backup, Log::LOG_NOTICE, 'Backup is not from today, force fail it');
+                $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Backup still at step %s from a previous day: marked as failed', $backup->getCurrentPlace()));
                 if ('failed' !== $backup->getCurrentPlace()) {
                     $workflow->apply($backup, 'failed');
                     $this->entityManager->persist($backup);
@@ -86,7 +87,7 @@ final class BackupService
 
         $workflow = $this->workflowRegistry->get($backup);
 
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s. CurrentState : %s', self::class, __FUNCTION__, $backup->getCurrentPlace()));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s. CurrentState : %s', self::class, __FUNCTION__, $backup->getCurrentPlace()));
 
         try {
             foreach (['download', 'upload', 'cleanup'] as $transition) {
@@ -112,7 +113,7 @@ final class BackupService
 
         $workflow = $this->workflowRegistry->get($backup);
 
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s. CurrentState : %s', self::class, __FUNCTION__, $backup->getCurrentPlace()));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s. CurrentState : %s', self::class, __FUNCTION__, $backup->getCurrentPlace()));
 
         try {
             foreach (['health_check', 'forget', 'backuped'] as $transition) {
@@ -186,7 +187,9 @@ final class BackupService
 
     private function failWorkflow(Backup $backup, WorkflowInterface $workflow, Exception $exception): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('An error occured : %s', $exception->getMessage()));
+        // A failed process has already logged its stderr: repeating it would double the report.
+        $reason = $exception instanceof ProcessExecutionException ? $exception->summary : $exception->getMessage();
+        $this->backupLogger->log($backup, Log::LOG_ERROR, \sprintf('An error occured : %s', $reason));
 
         if ($workflow->can($backup, 'failed')) {
             $workflow->apply($backup, 'failed');

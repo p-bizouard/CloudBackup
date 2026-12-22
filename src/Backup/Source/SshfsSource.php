@@ -42,7 +42,7 @@ final class SshfsSource extends AbstractBackupSource
 
     public function download(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         if ($this->isMounted($backup)) {
             $this->backupLogger->log($backup, Log::LOG_NOTICE, 'Already mounted');
@@ -163,7 +163,7 @@ final class SshfsSource extends AbstractBackupSource
 
     private function isMounted(Backup $backup): bool
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $command = 'grep -qsF "${DIRECTORY}" /proc/mounts';
         $parameters = ['DIRECTORY' => $this->pathResolver->resolve($backup)];

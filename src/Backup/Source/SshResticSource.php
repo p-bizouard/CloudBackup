@@ -45,7 +45,7 @@ final class SshResticSource extends AbstractBackupSource
 
     public function upload(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $configuration = $backup->getBackupConfiguration();
         $host = $configuration->getHost();
@@ -133,7 +133,7 @@ final class SshResticSource extends AbstractBackupSource
 
     private function removeRemoteScript(Backup $backup, string $privateKeyPath, string $scriptFilePath): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $configuration = $backup->getBackupConfiguration();
         $sshOptions = $this->sshOptionsBuilder->build($configuration->getHost());

@@ -39,7 +39,7 @@ class ResticStorageBackend implements StorageBackendInterface
 
     public function initRepository(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $env = $this->buildEnv($backup);
         $command = '(restic snapshots > /dev/null 2>&1) || restic init';
@@ -111,7 +111,7 @@ class ResticStorageBackend implements StorageBackendInterface
         $listCommand = \sprintf('restic snapshots --json --latest 1 -q %s', $tagsClause);
         $listParameters = ['RESTIC_CHECK_TAG' => $backup->getBackupConfiguration()->getResticCheckTags()];
 
-        $this->backupLogger->log($backup, Log::LOG_INFO, \sprintf('Run `%s` with %s', $listCommand, nl2br($this->backupLogger->formatParameters($listParameters))));
+        $this->backupLogger->log($backup, Log::LOG_INFO, \sprintf('Run `%s` with %s', $listCommand, $this->backupLogger->formatParameters($listParameters)));
         $outcome = $this->processRunner->runShell($listCommand, $env + $listParameters, self::CHECK_TIMEOUT);
 
         if (!$outcome->successful) {
@@ -148,7 +148,7 @@ class ResticStorageBackend implements StorageBackendInterface
 
         foreach ($sizes as $suffix => $attribute) {
             $command = \sprintf('restic stats --json %s %s', $suffix, $tagsClause);
-            $this->backupLogger->log($backup, Log::LOG_INFO, \sprintf('Run `%s` with %s', $command, nl2br($this->backupLogger->formatParameters($listParameters))));
+            $this->backupLogger->log($backup, Log::LOG_INFO, \sprintf('Run `%s` with %s', $command, $this->backupLogger->formatParameters($listParameters)));
 
             $outcome = $this->processRunner->runShell($command, $env + $listParameters, self::CHECK_TIMEOUT);
             if (!$outcome->successful) {
@@ -202,7 +202,7 @@ class ResticStorageBackend implements StorageBackendInterface
 
     public function repair(Backup $backup, ?string $errorOutput = null): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $env = $this->buildEnv($backup);
         $commands = [

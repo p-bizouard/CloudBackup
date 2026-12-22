@@ -17,10 +17,12 @@ use App\EventSubscriber\BackupSubscriber;
 use App\Repository\BackupRepository;
 use App\Service\MailerService;
 use App\Tests\Backup\Support\RecordsBackupLogs;
+use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use RuntimeException;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Workflow\Event\Event;
 use Symfony\Component\Workflow\Event\GuardEvent;
 use Symfony\Component\Workflow\Marking;
@@ -126,7 +128,8 @@ final class BackupSubscriberTest extends TestCase
         $repo->method('countFailedBackupsSinceLastSuccess')->willReturn(2);
 
         $mailer = $this->createMock(MailerService::class);
-        $mailer->expects($this->once())->method('sendFailedBackupReport')->with($backup);
+        // Third failure in a row, leaving the step the failing transition started from.
+        $mailer->expects($this->once())->method('sendFailedBackupReport')->with($backup, 'download', 3);
 
         $this->buildSubscriber(mailer: $mailer, repository: $repo)->onFailed($this->buildEvent($backup));
     }
@@ -323,18 +326,21 @@ final class BackupSubscriberTest extends TestCase
         $this->buildSubscriber(storageRegistry: $this->storageRegistryWith($backend))->onForget($this->buildEvent($backup));
     }
 
-    public function testOnEnterAllAndOnGuardAllLogTheTransition(): void
+    public function testOnEnterAllAndOnGuardAllTraceTheTransitionWithoutStoringIt(): void
     {
         $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL);
-        $subscriber = $this->buildSubscriber(logger: $this->recordingBackupLogger());
+        $traced = [];
+        $psr = $this->createMock(LoggerInterface::class);
+        $psr->expects($this->exactly(2))->method('debug')->willReturnCallback(static function (string $message) use (&$traced): void {
+            $traced[] = $message;
+        });
+        $subscriber = $this->buildSubscriber(logger: new BackupLogger($psr, $this->createStub(EntityManagerInterface::class)));
 
         $subscriber->onEnterAll($this->buildEvent($backup));
         $subscriber->onGuardAll($this->buildGuardEvent($backup));
 
-        $this->assertSame([
-            ['info', 'Transition cfg from initialized to upload'],
-            ['info', 'GuardAll from initialized to start'],
-        ], $this->logsOf($backup));
+        $this->assertSame(['Transition cfg from initialized to upload', 'GuardAll from initialized to start'], $traced);
+        $this->assertSame([], $this->logsOf($backup));
     }
 
     public function testGuardDownloadBlocksUntilSnapshotIsActive(): void

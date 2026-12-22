@@ -112,13 +112,6 @@ class Backup implements Stringable
         );
     }
 
-    public function getLogsForReport(): string
-    {
-        return implode("\n", array_map(static function (Log $log): string {
-            return \sprintf('<pre style="color:%s">%s</pre>', $log->getMessageColor(), $log->getMessage());
-        }, $this->logs->toArray()));
-    }
-
     public function getId(): ?int
     {
         return $this->id;

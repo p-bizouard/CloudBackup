@@ -90,8 +90,9 @@ final class RcloneSourceTest extends TestCase
         $this->assertSame('--transfers 4', $this->capturedEnv['RCLONE_FLAGS']);
         $this->assertSame("[storage]\n[source]", $this->capturedConfig);
         $this->assertFileDoesNotExist((string) $this->capturedEnv['RCLONE_CONFIG']);
-        $this->assertSame(['notice', 'info', 'info'], $this->levelsOf($backup));
-        $this->assertSame(['info', 'Transferred: 3 files'], $this->logsOf($backup)[2]);
+        $this->assertSame(['info', 'info'], $this->levelsOf($backup));
+        $this->assertStringNotContainsString('<br', (string) $this->logsOf($backup)[0][1]);
+        $this->assertSame(['info', 'Transferred: 3 files'], $this->logsOf($backup)[1]);
     }
 
     public function testUploadFailureThrowsAndLogsError(): void
@@ -105,7 +106,7 @@ final class RcloneSourceTest extends TestCase
             // Expected: the assertions below check what the failure left behind.
         }
 
-        $this->assertSame(['error', 'Error executing backup - rclone sync - permission denied'], $this->logsOf($backup)[2]);
+        $this->assertSame(['error', 'Error executing backup - rclone sync - permission denied'], $this->logsOf($backup)[1]);
         $this->assertFileDoesNotExist((string) $this->capturedEnv['RCLONE_CONFIG']);
     }
 
@@ -115,7 +116,7 @@ final class RcloneSourceTest extends TestCase
 
         $this->buildSource(new ProcessOutcome(false, '', "file a vanished during sync\nfile b vanished during sync\n", 1, 'rclone sync'))->upload($backup);
 
-        $this->assertSame(['notice', 'info', 'warning'], $this->levelsOf($backup));
+        $this->assertSame(['info', 'warning'], $this->levelsOf($backup));
     }
 
     public function testUploadFailurePartlyMatchedByStdErrIgnoreStillThrows(): void
@@ -138,6 +139,6 @@ final class RcloneSourceTest extends TestCase
             $this->assertStringStartsWith('Invalid stdErrIgnore regex `/unclosed(`', $exception->getMessage());
         }
 
-        $this->assertSame('error', $this->levelsOf($backup)[2]);
+        $this->assertSame('error', $this->levelsOf($backup)[1]);
     }
 }

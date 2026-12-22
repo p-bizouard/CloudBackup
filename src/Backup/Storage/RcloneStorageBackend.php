@@ -158,7 +158,7 @@ final class RcloneStorageBackend implements StorageBackendInterface
             'RCLONE_CONFIG' => $configFile,
         ];
 
-        $this->backupLogger->log($backup, Log::LOG_INFO, \sprintf('Run `%s` with %s', $command, nl2br($this->backupLogger->formatParameters($parameters))));
+        $this->backupLogger->log($backup, Log::LOG_INFO, \sprintf('Run `%s` with %s', $command, $this->backupLogger->formatParameters($parameters)));
         $outcome = $this->processRunner->runShell($command, $parameters, self::CHECK_TIMEOUT);
         $this->failOrLog($backup, $outcome, \sprintf('%s::healthCheck - %s', self::class, $command));
     }
