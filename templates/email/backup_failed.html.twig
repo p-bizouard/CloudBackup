@@ -1,0 +1,17 @@
+<p>
+    Backup <strong>{{ backup_name }}</strong> failed{% if failed_step %} at step <strong>{{ failed_step }}</strong>{% endif %}.
+    {% if consecutive_failures > 1 %}
+        <br>{{ consecutive_failures }} failed backups in a row since the last success.
+    {% endif %}
+</p>
+{% if entries is empty %}
+    <p>No error or warning was logged: see the backup in the admin for its full logs.</p>
+{% else %}
+    <p>Errors and warnings, oldest first{% if entries|length == max_entries %} (last {{ max_entries }} only){% endif %} :</p>
+    {% for entry in entries %}
+        <pre style="color:{{ entry.level == 'error' ? 'red' : 'orange' }};white-space:pre-wrap">
+            {{- entry.message }}{% if entry.count > 1 %} (×{{ entry.count }}){% endif -%}
+        </pre>
+    {% endfor %}
+    <p>The full logs are on the backup's page in the admin.</p>
+{% endif %}

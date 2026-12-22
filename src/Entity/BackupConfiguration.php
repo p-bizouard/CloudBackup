@@ -434,6 +434,26 @@ class BackupConfiguration implements Stringable
         return $this->host;
     }
 
+    /**
+     * Every credential this configuration hands to a command, so the logs can mask them.
+     *
+     * @return list<string>
+     */
+    public function getSecrets(): array
+    {
+        $storage = $this->getStorage();
+
+        return array_values(array_filter([
+            $this->getHost()?->getPassword(),
+            $this->getHost()?->getPrivateKey(),
+            $storage?->getResticPassword(),
+            $storage?->getAwsSecretAccessKey(),
+            $storage?->getKopiaPassword(),
+            $storage?->getOsProject()?->getPassword(),
+            $this->getOsInstance()?->getOSProject()?->getPassword(),
+        ], static fn (?string $secret): bool => null !== $secret && '' !== $secret));
+    }
+
     public function setHost(?Host $host): self
     {
         $this->host = $host;

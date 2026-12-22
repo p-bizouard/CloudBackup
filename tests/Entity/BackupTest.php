@@ -31,7 +31,6 @@ final class BackupTest extends TestCase
         $this->assertSame('initialized', $backup->getCurrentPlace());
         $this->assertCount(0, $backup->getLogs());
         $this->assertSame('warning', $backup->getBootstrapColor());
-        $this->assertSame('', $backup->getLogsForReport());
     }
 
     public function testNameWithAndWithoutTimestamp(): void
@@ -99,18 +98,6 @@ final class BackupTest extends TestCase
         $backup->removeLog($log);
 
         $this->assertSame($other, $log->getBackup());
-    }
-
-    public function testLogsForReportColorsEachMessage(): void
-    {
-        $backup = new Backup();
-        $backup->addLog((new Log())->setLevel(Log::LOG_ERROR)->setMessage('disk full'));
-        $backup->addLog((new Log())->setLevel(Log::LOG_INFO)->setMessage('retrying'));
-
-        $this->assertSame(
-            "<pre style=\"color:red\">disk full</pre>\n<pre style=\"color:black\">retrying</pre>",
-            $backup->getLogsForReport()
-        );
     }
 
     public function testSizeAndChecksumAccessorsRoundTrip(): void

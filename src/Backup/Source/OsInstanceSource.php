@@ -39,7 +39,7 @@ final class OsInstanceSource extends AbstractBackupSource
 
     public function onDump(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $existingStatus = $this->getSnapshotStatus($backup);
         if (null !== $existingStatus) {
@@ -68,7 +68,7 @@ final class OsInstanceSource extends AbstractBackupSource
 
     public function getSnapshotStatus(Backup $backup): ?string
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $image = $this->lookupImage($backup);
         if (null === $image) {
@@ -123,7 +123,7 @@ final class OsInstanceSource extends AbstractBackupSource
 
     public function download(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $env = $backup->getBackupConfiguration()->getOsInstance()->getOSEnv();
 
@@ -188,18 +188,18 @@ final class OsInstanceSource extends AbstractBackupSource
 
     public function isDownloadComplete(Backup $backup): bool
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $imageDestination = $this->pathResolver->resolve($backup);
 
         if (!$backup->getSize()) {
-            $this->backupLogger->log($backup, Log::LOG_NOTICE, 'Openstack image not backuped');
+            $this->backupLogger->log($backup, Log::LOG_WARNING, 'Openstack image not backuped');
 
             return false;
         }
 
         if (!file_exists($imageDestination) || filesize($imageDestination) !== $backup->getSize()) {
-            $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('Openstack image not downloaded : %s != %s', StringUtils::humanizeFileSize(@filesize($imageDestination) ?: 0), StringUtils::humanizeFileSize($backup->getSize())));
+            $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Openstack image not downloaded : %s != %s', StringUtils::humanizeFileSize(@filesize($imageDestination) ?: 0), StringUtils::humanizeFileSize($backup->getSize())));
 
             return false;
         }

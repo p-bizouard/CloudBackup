@@ -6,10 +6,13 @@ namespace App\Tests\Service;
 
 use RuntimeException;
 use App\Backup\Logging\BackupLogger;
+use App\Backup\Process\ProcessExecutionException;
+use App\Backup\Process\ProcessOutcome;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Repository\BackupRepository;
 use App\Service\BackupService;
+use App\Tests\Backup\Support\RecordsBackupLogs;
 use Doctrine\ORM\EntityManagerInterface;
 use DateTimeImmutable;
 use Exception;
@@ -20,6 +23,8 @@ use Symfony\Component\Workflow\WorkflowInterface;
 
 final class BackupServiceTest extends TestCase
 {
+    use RecordsBackupLogs;
+
     public function testInitBackupShortCircuitsWhenAlreadyBackupedTodayForDailyPeriodicity(): void
     {
         $configuration = new BackupConfiguration()
@@ -260,14 +265,14 @@ final class BackupServiceTest extends TestCase
      *
      * @param list<string> $allowed
      */
-    private function recordingService(?Backup $latest, array $allowed, ?string $explodingTransition = null): BackupService
+    private function recordingService(?Backup $latest, array $allowed, ?string $explodingTransition = null, ?BackupLogger $logger = null, ?Exception $explosion = null): BackupService
     {
         $workflow = $this->createMock(WorkflowInterface::class);
         $workflow->method('can')->willReturnCallback(static fn (Backup $backup, string $transition): bool => \in_array($transition, $allowed, true));
-        $workflow->method('apply')->willReturnCallback(function (Backup $backup, string $transition) use ($explodingTransition): Marking {
+        $workflow->method('apply')->willReturnCallback(function (Backup $backup, string $transition) use ($explodingTransition, $explosion): Marking {
             $this->applied[] = [$backup, $transition];
             if ($transition === $explodingTransition) {
-                throw new TransitionFailed(\sprintf('%s exploded', $transition));
+                throw $explosion ?? new TransitionFailed(\sprintf('%s exploded', $transition));
             }
 
             return new Marking([$transition => 1]);
@@ -285,7 +290,7 @@ final class BackupServiceTest extends TestCase
             $this->persisted[] = $entity;
         });
 
-        return new BackupService($em, $registry, $repository, $this->createMock(BackupLogger::class));
+        return new BackupService($em, $registry, $repository, $logger ?? $this->createMock(BackupLogger::class));
     }
 
     private function dailyConfiguration(): BackupConfiguration
@@ -388,6 +393,38 @@ final class BackupServiceTest extends TestCase
 
         $this->assertSame([[$backup, 'failed']], $this->applied);
         $this->assertSame([$backup], $this->persisted);
+    }
+
+    public function testStaleBackupIsMarkedFailedWithAWarningNamingItsStep(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $stale = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('download')->setCreatedAt(new DateTimeImmutable('-1 day'));
+
+        $this->recordingService($stale, ['start'], logger: $this->recordingBackupLogger())->initBackup($configuration);
+
+        $this->assertSame([['warning', 'Backup still at step download from a previous day: marked as failed']], $this->logsOf($stale));
+    }
+
+    public function testFailedProcessIsReportedWithoutRepeatingItsStderr(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $backup = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('download')->setCreatedAt(new DateTimeImmutable());
+        $explosion = new ProcessExecutionException(new ProcessOutcome(false, '', "line 1\nline 2", 1, 'rclone sync a b'));
+
+        $this->recordingService($backup, ['upload', 'failed'], 'upload', $this->recordingBackupLogger(), $explosion)->performBackup($configuration);
+
+        $this->assertSame([['error', 'An error occured : Process failed (exit 1): rclone sync a b']], $this->logsOf($backup));
+        $this->assertSame(['upload', 'failed'], $this->appliedTransitions());
+    }
+
+    public function testOtherExceptionIsReportedWithItsMessage(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $backup = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('download')->setCreatedAt(new DateTimeImmutable());
+
+        $this->recordingService($backup, ['upload', 'failed'], 'upload', $this->recordingBackupLogger())->performBackup($configuration);
+
+        $this->assertSame([['error', 'An error occured : upload exploded']], $this->logsOf($backup));
     }
 }
 

@@ -47,7 +47,7 @@ final class DumpSource extends AbstractBackupSource
 
     public function download(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $backupDestination = $this->pathResolver->resolve($backup);
         $configuration = $backup->getBackupConfiguration();
@@ -103,7 +103,7 @@ final class DumpSource extends AbstractBackupSource
 
     public function isDownloadComplete(Backup $backup): bool
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $destination = $this->pathResolver->resolve($backup);
         $minimum = (int) $backup->getBackupConfiguration()->getMinimumBackupSize();
@@ -114,7 +114,7 @@ final class DumpSource extends AbstractBackupSource
             return true;
         }
 
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('Backup not downloaded : %s < %s', StringUtils::humanizeFileSize(@filesize($destination) ?: 0), StringUtils::humanizeFileSize($minimum)));
+        $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Backup not downloaded : %s < %s', StringUtils::humanizeFileSize(@filesize($destination) ?: 0), StringUtils::humanizeFileSize($minimum)));
 
         return false;
     }
@@ -166,7 +166,7 @@ final class DumpSource extends AbstractBackupSource
 
     private function executeRemoteCleanCommand(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $host = $backup->getBackupConfiguration()->getHost();
         if (!$host instanceof Host) {

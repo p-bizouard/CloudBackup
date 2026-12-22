@@ -17,19 +17,29 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 final class MailerServiceTest extends TestCase
 {
+    private function twig(): Environment
+    {
+        return new Environment(new FilesystemLoader(\dirname(__DIR__, 2).'/templates'), ['strict_variables' => true]);
+    }
+
     private function failedBackup(): Backup
     {
         $backup = new Backup()->setBackupConfiguration(new BackupConfiguration()->setSlug('db-prod'));
         $backup->setCreatedAt(new DateTimeImmutable('2026-02-03'));
-        $backup->addLog(new Log()->setLevel(Log::LOG_ERROR)->setMessage('disk full'));
+        $backup->addLog(new Log()->setLevel(Log::LOG_INFO)->setMessage('Run `pg_dump`'));
+        $backup->addLog(new Log()->setLevel(Log::LOG_ERROR)->setMessage('disk <full>'));
+        $backup->addLog(new Log()->setLevel(Log::LOG_ERROR)->setMessage('disk <full>'));
+        $backup->addLog(new Log()->setLevel(Log::LOG_ERROR)->setMessage('Backup failed'));
 
         return $backup;
     }
 
-    public function testSendsReportToEveryAddressWithLastLogs(): void
+    private function send(Backup $backup, ?string $failedStep, int $consecutiveFailures): Email
     {
         $sent = null;
         $mailer = $this->createMock(MailerInterface::class);
@@ -37,15 +47,42 @@ final class MailerServiceTest extends TestCase
             $sent = $rawMessage;
         });
 
-        new MailerService('backup@example.test', ['ops@example.test', 'dev@example.test'], $mailer, new NullLogger())
-            ->sendFailedBackupReport($this->failedBackup());
+        new MailerService('backup@example.test', ['ops@example.test', 'dev@example.test'], $mailer, new NullLogger(), $this->twig())
+            ->sendFailedBackupReport($backup, $failedStep, $consecutiveFailures);
 
         $this->assertInstanceOf(Email::class, $sent);
+
+        return $sent;
+    }
+
+    public function testSendsADigestOfErrorsAndWarningsToEveryAddress(): void
+    {
+        $sent = $this->send($this->failedBackup(), 'download', 3);
+
         $this->assertSame('[CloudBackup] db-prod-2026-02-03 failed', $sent->getSubject());
         $this->assertSame(['backup@example.test'], array_map(static fn (Address $address): string => $address->getAddress(), $sent->getFrom()));
         $this->assertSame('backup@example.test', $sent->getReturnPath()?->getAddress());
         $this->assertSame(['ops@example.test', 'dev@example.test'], array_map(static fn (Address $address): string => $address->getAddress(), $sent->getTo()));
-        $this->assertSame("Backup db-prod-2026-02-03 failed.\nLast logs : <pre style=\"color:red\">disk full</pre>", $sent->getHtmlBody());
+
+        $html = (string) $sent->getHtmlBody();
+        $this->assertStringContainsString('Backup <strong>db-prod-2026-02-03</strong> failed at step <strong>download</strong>.', $html);
+        $this->assertStringContainsString('3 failed backups in a row', $html);
+        $this->assertSame(1, substr_count($html, '<pre'));
+        $this->assertStringContainsString('>disk &lt;full&gt; (×2)</pre>', $html);
+        $this->assertStringNotContainsString('pg_dump', $html);
+        $this->assertStringNotContainsString('Backup failed', $html);
+    }
+
+    public function testFirstFailureWithoutStepOrErrorsSaysSo(): void
+    {
+        $backup = new Backup()->setBackupConfiguration(new BackupConfiguration()->setSlug('db-prod'));
+        $backup->setCreatedAt(new DateTimeImmutable('2026-02-03'));
+
+        $html = (string) $this->send($backup, null, 1)->getHtmlBody();
+
+        $this->assertStringContainsString('Backup <strong>db-prod-2026-02-03</strong> failed.', $html);
+        $this->assertStringNotContainsString('in a row', $html);
+        $this->assertStringContainsString('No error or warning was logged', $html);
     }
 
     public function testLogsInsteadOfThrowingWhenSendingFails(): void
@@ -55,6 +92,6 @@ final class MailerServiceTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('error')->with('Cannot send email [SMTP down]');
 
-        new MailerService('backup@example.test', ['ops@example.test'], $mailer, $logger)->sendFailedBackupReport($this->failedBackup());
+        new MailerService('backup@example.test', ['ops@example.test'], $mailer, $logger, $this->twig())->sendFailedBackupReport($this->failedBackup());
     }
 }

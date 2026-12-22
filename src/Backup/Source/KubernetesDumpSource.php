@@ -24,7 +24,7 @@ final class KubernetesDumpSource extends AbstractBackupSource
 
     public function download(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $filesystem = new Filesystem();
         $backupDestination = $this->pathResolver->resolve($backup);
@@ -64,7 +64,7 @@ final class KubernetesDumpSource extends AbstractBackupSource
 
     public function isDownloadComplete(Backup $backup): bool
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $destination = $this->pathResolver->resolve($backup);
         $minimum = (int) $backup->getBackupConfiguration()->getMinimumBackupSize();
@@ -75,7 +75,7 @@ final class KubernetesDumpSource extends AbstractBackupSource
             return true;
         }
 
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('Backup not downloaded : %s < %s', StringUtils::humanizeFileSize(@filesize($destination) ?: 0), StringUtils::humanizeFileSize($minimum)));
+        $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Backup not downloaded : %s < %s', StringUtils::humanizeFileSize(@filesize($destination) ?: 0), StringUtils::humanizeFileSize($minimum)));
 
         return false;
     }

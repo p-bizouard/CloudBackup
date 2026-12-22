@@ -102,18 +102,18 @@ final class BackupSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $countFailedBackupsSinceLastSuccess = $this->backupRepository->countFailedBackupsSinceLastSuccess($backup);
-        if (0 === ($countFailedBackupsSinceLastSuccess + 1) % $notifyEvery) {
-            $this->mailerService->sendFailedBackupReport($backup);
+        $consecutiveFailures = $this->backupRepository->countFailedBackupsSinceLastSuccess($backup) + 1;
+        if (0 === $consecutiveFailures % $notifyEvery) {
+            $failedStep = $event->getTransition()?->getFroms()[0] ?? null;
+            $this->mailerService->sendFailedBackupReport($backup, $failedStep, $consecutiveFailures);
         }
     }
 
     public function onEnterAll(Event $event): void
     {
         $backup = $this->extractBackup($event);
-        $this->backupLogger->log(
+        $this->backupLogger->debug(
             $backup,
-            Log::LOG_INFO,
             \sprintf(
                 'Transition %s from %s to %s',
                 $backup->getBackupConfiguration()->getName(),
@@ -246,9 +246,8 @@ final class BackupSubscriber implements EventSubscriberInterface
     public function onGuardAll(GuardEvent $guardEvent): void
     {
         $backup = $this->extractBackup($guardEvent);
-        $this->backupLogger->log(
+        $this->backupLogger->debug(
             $backup,
-            Log::LOG_INFO,
             \sprintf('GuardAll from %s to %s', $backup->getCurrentPlace(), $guardEvent->getTransition()->getName()),
         );
     }

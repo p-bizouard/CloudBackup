@@ -26,7 +26,7 @@ final class RcloneSource extends AbstractBackupSource
 
     public function upload(Backup $backup): void
     {
-        $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('call %s::%s', self::class, __FUNCTION__));
+        $this->backupLogger->debug($backup, \sprintf('call %s::%s', self::class, __FUNCTION__));
 
         $filesystem = new Filesystem();
         $configFile = $filesystem->tempnam('/tmp', 'key_');
@@ -44,7 +44,7 @@ final class RcloneSource extends AbstractBackupSource
                 'RCLONE_FLAGS' => $backup->getBackupConfiguration()->getRcloneFlags(),
             ];
 
-            $this->backupLogger->log($backup, Log::LOG_INFO, \sprintf('Run `%s` with %s', $command, nl2br($this->backupLogger->formatParameters($parameters))));
+            $this->backupLogger->log($backup, Log::LOG_INFO, \sprintf('Run `%s` with %s', $command, $this->backupLogger->formatParameters($parameters)));
             $outcome = $this->processRunner->runShell($command, $parameters, RcloneStorageBackend::UPLOAD_TIMEOUT);
 
             if (!$outcome->successful) {
