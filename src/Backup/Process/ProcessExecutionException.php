@@ -6,7 +6,6 @@ use RuntimeException;
 
 final class ProcessExecutionException extends RuntimeException
 {
-    /** The failure without its stderr, which the caller has already logged. */
     public readonly string $summary;
 
     public function __construct(public readonly ProcessOutcome $outcome, ?string $message = null)

@@ -211,11 +211,12 @@ final class BackupConfigurationTest extends TestCase
                 ->setResticPassword('restic-pass')
                 ->setAwsSecretAccessKey('aws-secret')
                 ->setKopiaPassword('kopia-pass')
+                ->setKopiaConnectArgs('--key=b2-secret')
                 ->setOsProject(new OSProject()->setPassword('storage-os-pass')))
             ->setOsInstance(new OSInstance()->setOSProject(new OSProject()->setPassword('instance-os-pass')));
 
         $this->assertSame(
-            ['host-pass', 'host-key', 'restic-pass', 'aws-secret', 'kopia-pass', 'storage-os-pass', 'instance-os-pass'],
+            ['host-pass', 'host-key', 'restic-pass', 'aws-secret', 'kopia-pass', '--key=b2-secret', 'storage-os-pass', 'instance-os-pass'],
             $configuration->getSecrets(),
         );
     }

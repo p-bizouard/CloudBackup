@@ -238,6 +238,11 @@ final class OsInstanceSourceTest extends TestCase
 
         file_put_contents($this->imagePath(), str_repeat('x', 42));
         $this->assertTrue($source->isDownloadComplete($backup));
+
+        $warnings = array_values(array_filter($this->logsOf($backup), static fn (array $log): bool => 'warning' === $log[0]));
+        $this->assertSame(['warning', 'Openstack image not backuped'], $warnings[0]);
+        $this->assertStringStartsWith('Openstack image not downloaded : ', (string) $warnings[1][1]);
+        $this->assertCount(2, $warnings);
     }
 
     public function testUploadTagsProjectInstanceAndConfiguration(): void

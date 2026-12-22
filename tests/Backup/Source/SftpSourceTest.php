@@ -113,6 +113,9 @@ final class SftpSourceTest extends TestCase
 
         $backup->setSize(1000);
         $this->assertTrue($source->isDownloadComplete($backup));
+
+        $this->assertSame(['warning', 'notice'], $this->levelsOf($backup));
+        $this->assertStringStartsWith('Backup not downloaded : ', (string) $this->logsOf($backup)[0][1]);
     }
 
     public function testUploadDelegatesToResticWithHostAndConfigurationTags(): void

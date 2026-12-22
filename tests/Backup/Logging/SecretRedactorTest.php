@@ -31,6 +31,12 @@ final class SecretRedactorTest extends TestCase
             "{\n    \"SSHPASS\": \"***\",\n    \"LOGIN\": \"root\"\n}",
         ];
         yield 'aws secret in json' => ['{"AWS_SECRET_ACCESS_KEY": "abc/def"}', '{"AWS_SECRET_ACCESS_KEY": "***"}'];
+        yield 'kopia b2 key as assignment' => ['kopia repository connect b2 --key-id=K1 --key=B2SECRET', 'kopia repository connect b2 --key-id=*** --key=***'];
+        yield 'kopia azure storage key' => ['connect azure --storage-key=AZSECRET --container=c', 'connect azure --storage-key=*** --container=c'];
+        yield 'secret access key after a space' => ['connect s3 --secret-access-key SAK --bucket b', 'connect s3 --secret-access-key *** --bucket b'];
+        yield 'token after a space' => ['connect gcs --token T0KEN', 'connect gcs --token ***'];
+        yield 'option without value is left alone' => ['pg_dump --no-password app', 'pg_dump --no-password app'];
+        yield 'flag followed by another option keeps it' => ['tool --password-stdin --user u', 'tool --password-stdin --user u'];
         yield 'placeholders are left alone' => [
             'sshpass -p ${SSHPASS} ssh "${LOGIN}@${IP}" -p "${PORT}"',
             'sshpass -p ${SSHPASS} ssh "${LOGIN}@${IP}" -p "${PORT}"',
@@ -66,6 +72,24 @@ final class SecretRedactorTest extends TestCase
     public function testMasksTheLongerOfTwoOverlappingSecretsWhole(): void
     {
         $this->assertSame('value: ***', new SecretRedactor()->redact('value: abcdefgh', ['abcd', 'abcdefgh']));
+    }
+
+    public function testWithholdsTheMessageWhenMaskingFails(): void
+    {
+        $jit = (string) ini_get('pcre.jit');
+        $limit = (string) ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            $redacted = new SecretRedactor()->redact(str_repeat('a', 1000).' PGPASSWORD=x');
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $limit);
+        }
+
+        $this->assertStringStartsWith('[message withheld: secret masking failed (', $redacted);
+        $this->assertStringNotContainsString('PGPASSWORD', $redacted);
     }
 
     public function testIgnoresKnownSecretsTooShortOrMissing(): void

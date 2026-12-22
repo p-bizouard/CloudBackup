@@ -25,9 +25,6 @@ class BackupLogger
     ) {
     }
 
-    /**
-     * Stores the message in the backup's logs (shown in the admin and in failure reports).
-     */
     public function log(Backup $backup, string $level, string $message): void
     {
         if (!isset(self::PSR_LEVEL_MAP[$level])) {
@@ -50,10 +47,6 @@ class BackupLogger
         $this->entityManager->flush();
     }
 
-    /**
-     * Traces the workflow mechanics (guards, transitions, method calls) to the application log only:
-     * they are not stored with the backup, so they stay out of the admin and of failure reports.
-     */
     public function debug(Backup $backup, string $message): void
     {
         $this->logger->debug($this->redact($backup, $message));

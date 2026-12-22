@@ -435,8 +435,6 @@ class BackupConfiguration implements Stringable
     }
 
     /**
-     * Every credential this configuration hands to a command, so the logs can mask them.
-     *
      * @return list<string>
      */
     public function getSecrets(): array
@@ -449,6 +447,7 @@ class BackupConfiguration implements Stringable
             $storage?->getResticPassword(),
             $storage?->getAwsSecretAccessKey(),
             $storage?->getKopiaPassword(),
+            $storage?->getKopiaConnectArgs(),
             $storage?->getOsProject()?->getPassword(),
             $this->getOsInstance()?->getOSProject()?->getPassword(),
         ], static fn (?string $secret): bool => null !== $secret && '' !== $secret));

@@ -13,12 +13,16 @@ use App\Repository\BackupRepository;
 use App\Service\MailerService;
 use Exception;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\Workflow\Event\EnterEvent;
 use Symfony\Component\Workflow\Event\Event;
 use Symfony\Component\Workflow\Event\GuardEvent;
 use Throwable;
 
 final class BackupSubscriber implements EventSubscriberInterface
 {
+    public const string FAILURE_LOG_MESSAGE = 'Backup failed';
+    public const string FAILED_STEP_CONTEXT = 'failed_step';
+
     public function __construct(
         private readonly BackupSourceRegistry $sourceRegistry,
         private readonly StorageBackendRegistry $storageRegistry,
@@ -92,10 +96,10 @@ final class BackupSubscriber implements EventSubscriberInterface
         }
     }
 
-    public function onFailed(Event $event): void
+    public function onFailed(EnterEvent $event): void
     {
         $backup = $this->extractBackup($event);
-        $this->backupLogger->log($backup, Log::LOG_ERROR, 'Backup failed');
+        $this->backupLogger->log($backup, Log::LOG_ERROR, self::FAILURE_LOG_MESSAGE);
 
         $notifyEvery = $backup->getBackupConfiguration()->getNotifyEvery();
         if ($notifyEvery <= 0) {
@@ -104,7 +108,7 @@ final class BackupSubscriber implements EventSubscriberInterface
 
         $consecutiveFailures = $this->backupRepository->countFailedBackupsSinceLastSuccess($backup) + 1;
         if (0 === $consecutiveFailures % $notifyEvery) {
-            $failedStep = $event->getTransition()?->getFroms()[0] ?? null;
+            $failedStep = $event->getContext()[self::FAILED_STEP_CONTEXT] ?? null;
             $this->mailerService->sendFailedBackupReport($backup, $failedStep, $consecutiveFailures);
         }
     }

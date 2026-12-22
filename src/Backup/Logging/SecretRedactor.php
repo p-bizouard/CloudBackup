@@ -2,35 +2,30 @@
 
 namespace App\Backup\Logging;
 
-/**
- * Masks credentials in a log message before it is stored, sent to the PSR logger or emailed.
- *
- * Two passes: the secrets the configuration is known to hold are replaced wherever they appear
- * (stderr included), then patterns catch the ones typed into free text such as a dump command.
- */
 final class SecretRedactor
 {
     public const string MASK = '***';
+    public const string REDACTION_FAILED = '[message withheld: secret masking failed (%s)]';
 
-    /** Shorter known secrets are skipped: replacing them would mangle unrelated text. */
     private const int MIN_KNOWN_SECRET_LENGTH = 4;
 
+    private const string SECRET_NAME = '[\w-]*(?:pass|pwd|secret|token|key|credential)[\w-]*';
     private const string VALUE = '(\'[^\']*\'|"[^"]*"|[^\s\'"&;,]+)';
 
-    /** @var array<string, string> */
+    private const string JSON_SECRET_PAIR = '/("'.self::SECRET_NAME.'"\s*:\s*)"(?:[^"\\\\]|\\\\.)*"/i';
+    private const string SECRET_ASSIGNMENT = '/\b('.self::SECRET_NAME.')='.self::VALUE.'/i';
+    private const string SECRET_LONG_OPTION = '/(--(?!no-)'.self::SECRET_NAME.')\s+(?!-)'.self::VALUE.'/i';
+    private const string MYSQL_GLUED_PASSWORD = '/(?<=\s)-p(?=[^\s-])'.self::VALUE.'/';
+    private const string SQLCMD_PASSWORD = '/(?<=\s)-P\s+'.self::VALUE.'/';
+    private const string URL_CREDENTIALS = '#(\b[a-z][a-z0-9+.-]*://[^:/@\s]+:)[^@\s/]+@#i';
+
     private const array PATTERNS = [
-        // JSON pair whose key names a secret: "SSHPASS": "value"
-        '/("[^"]*(?:pass|pwd|secret|token|credential|access_key)[^"]*"\s*:\s*)"(?:[^"\\\\]|\\\\.)*"/i' => '$1"'.self::MASK.'"',
-        // Assignment whose name holds a secret: PGPASSWORD='x', MYSQL_PWD=x, --password=x, Password=x;
-        '/\b([\w-]*(?:pass(?:word)?|pwd|secret|token)[\w-]*)='.self::VALUE.'/i' => '$1='.self::MASK,
-        // Long option followed by its value: --password x
-        '/(--[\w-]*pass(?:word)?[\w-]*)\s+'.self::VALUE.'/i' => '$1 '.self::MASK,
-        // MySQL password glued to its short option: -psecret
-        '/(?<=\s)-p(?=[^\s-])'.self::VALUE.'/' => '-p'.self::MASK,
-        // sqlcmd password option: -P secret
-        '/(?<=\s)-P\s+'.self::VALUE.'/' => '-P '.self::MASK,
-        // Credentials inside a URL: scheme://user:secret@host
-        '#(\b[a-z][a-z0-9+.-]*://[^:/@\s]+:)[^@\s/]+@#i' => '$1'.self::MASK.'@',
+        self::JSON_SECRET_PAIR => '$1"'.self::MASK.'"',
+        self::SECRET_ASSIGNMENT => '$1='.self::MASK,
+        self::SECRET_LONG_OPTION => '$1 '.self::MASK,
+        self::MYSQL_GLUED_PASSWORD => '-p'.self::MASK,
+        self::SQLCMD_PASSWORD => '-P '.self::MASK,
+        self::URL_CREDENTIALS => '$1'.self::MASK.'@',
     ];
 
     /**
@@ -38,15 +33,19 @@ final class SecretRedactor
      */
     public function redact(string $text, iterable $knownSecrets = []): string
     {
-        $text = $this->redactKnownSecrets($text, $knownSecrets);
+        $text = str_replace($this->needles($knownSecrets), self::MASK, $text);
 
-        return (string) preg_replace(array_keys(self::PATTERNS), array_values(self::PATTERNS), $text);
+        $redacted = preg_replace(array_keys(self::PATTERNS), array_values(self::PATTERNS), $text);
+
+        return $redacted ?? \sprintf(self::REDACTION_FAILED, preg_last_error_msg());
     }
 
     /**
      * @param iterable<?string> $knownSecrets
+     *
+     * @return list<string>
      */
-    private function redactKnownSecrets(string $text, iterable $knownSecrets): string
+    private function needles(iterable $knownSecrets): array
     {
         $needles = [];
         foreach ($knownSecrets as $secret) {
@@ -54,14 +53,26 @@ final class SecretRedactor
                 continue;
             }
             $needles[$secret] = true;
-            // The same secret as it appears once JSON-encoded, e.g. in formatted command parameters.
-            $needles[substr((string) json_encode($secret), 1, -1)] = true;
+            $needles[$this->jsonEncodedForm($secret)] = true;
         }
 
-        $needles = array_map(strval(...), array_keys($needles));
-        // Longest first, so a secret containing another one is masked whole.
+        return $this->longestFirst(array_map(strval(...), array_keys($needles)));
+    }
+
+    private function jsonEncodedForm(string $secret): string
+    {
+        return substr((string) json_encode($secret), 1, -1);
+    }
+
+    /**
+     * @param list<string> $needles
+     *
+     * @return list<string>
+     */
+    private function longestFirst(array $needles): array
+    {
         usort($needles, static fn (string $a, string $b): int => \strlen($b) <=> \strlen($a));
 
-        return str_replace($needles, self::MASK, $text);
+        return $needles;
     }
 }

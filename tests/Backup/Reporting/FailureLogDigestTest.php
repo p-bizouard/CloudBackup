@@ -28,13 +28,12 @@ final class FailureLogDigestTest extends TestCase
         $this->assertSame([
             ['level' => 'warning', 'message' => 'Download not completed', 'count' => 1],
             ['level' => 'error', 'message' => 'disk full', 'count' => 1],
-        ], new FailureLogDigest()->digest($backup));
+        ], new FailureLogDigest()->digest($backup)['entries']);
     }
 
     public function testCountsRepeatedMessagesAndReadsOldestFirstWhateverTheCollectionOrder(): void
     {
         $backup = new Backup();
-        // As loaded from the database: newest first.
         foreach ([
             [5, Log::LOG_WARNING, 'Backup still at step download from a previous day: marked as failed'],
             [4, Log::LOG_WARNING, 'Backup not downloaded : 192kB < 196kB'],
@@ -49,7 +48,7 @@ final class FailureLogDigestTest extends TestCase
             ['level' => 'warning', 'message' => 'Download not completed', 'count' => 2],
             ['level' => 'warning', 'message' => 'Backup not downloaded : 192kB < 196kB', 'count' => 2],
             ['level' => 'warning', 'message' => 'Backup still at step download from a previous day: marked as failed', 'count' => 1],
-        ], new FailureLogDigest()->digest($backup));
+        ], new FailureLogDigest()->digest($backup)['entries']);
     }
 
     public function testCompactsRetriedStderrLines(): void
@@ -67,11 +66,11 @@ final class FailureLogDigestTest extends TestCase
 
         $this->assertSame(
             "Error executing backup - rclone sync - ERROR : x: no space left on device\nERROR : x: no space left on device (×2)\nERROR : Attempt 1/3 failed\nERROR : Attempt 2/3 failed",
-            new FailureLogDigest()->digest($backup)[0]['message'],
+            new FailureLogDigest()->digest($backup)['entries'][0]['message'],
         );
     }
 
-    public function testKeepsOnlyTheMostRecentEntries(): void
+    public function testKeepsOnlyTheMostRecentEntriesAndCountsTheOthers(): void
     {
         $backup = new Backup();
         for ($i = 1; $i <= FailureLogDigest::MAX_ENTRIES + 5; ++$i) {
@@ -80,8 +79,22 @@ final class FailureLogDigestTest extends TestCase
 
         $digest = new FailureLogDigest()->digest($backup);
 
-        $this->assertCount(FailureLogDigest::MAX_ENTRIES, $digest);
-        $this->assertSame('error 6', $digest[0]['message']);
-        $this->assertSame('error 25', $digest[FailureLogDigest::MAX_ENTRIES - 1]['message']);
+        $this->assertCount(FailureLogDigest::MAX_ENTRIES, $digest['entries']);
+        $this->assertSame('error 6', $digest['entries'][0]['message']);
+        $this->assertSame('error 25', $digest['entries'][FailureLogDigest::MAX_ENTRIES - 1]['message']);
+        $this->assertSame(5, $digest['omitted']);
+    }
+
+    public function testOmitsNothingWhenExactlyAtTheLimit(): void
+    {
+        $backup = new Backup();
+        for ($i = 1; $i <= FailureLogDigest::MAX_ENTRIES; ++$i) {
+            $backup->addLog($this->log(Log::LOG_WARNING, 'warning '.$i, $i));
+        }
+
+        $digest = new FailureLogDigest()->digest($backup);
+
+        $this->assertCount(FailureLogDigest::MAX_ENTRIES, $digest['entries']);
+        $this->assertSame(0, $digest['omitted']);
     }
 }
