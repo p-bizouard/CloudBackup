@@ -4,12 +4,12 @@
         <br>{{ consecutive_failures }} failed backups in a row since the last success.
     {% endif %}
 </p>
-{% if entries is empty %}
+{% if digest.entries is empty %}
     <p>No error or warning was logged: see the backup in the admin for its full logs.</p>
 {% else %}
-    <p>Errors and warnings, oldest first{% if entries|length == max_entries %} (last {{ max_entries }} only){% endif %} :</p>
-    {% for entry in entries %}
-        <pre style="color:{{ entry.level == 'error' ? 'red' : 'orange' }};white-space:pre-wrap">
+    <p>Errors and warnings, oldest first{% if digest.omitted > 0 %} ({{ digest.omitted }} older left out){% endif %} :</p>
+    {% for entry in digest.entries %}
+        <pre style="color:{{ entry.level == constant('App\\Entity\\Log::LOG_ERROR') ? 'red' : 'orange' }};white-space:pre-wrap">
             {{- entry.message }}{% if entry.count > 1 %} (×{{ entry.count }}){% endif -%}
         </pre>
     {% endfor %}

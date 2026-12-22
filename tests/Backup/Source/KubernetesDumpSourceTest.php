@@ -127,6 +127,9 @@ final class KubernetesDumpSourceTest extends TestCase
 
         $this->assertFalse($source->isDownloadComplete($backup->setSize(3)));
         $this->assertTrue($source->isDownloadComplete($backup->setSize(4)));
+
+        $this->assertSame(['warning', 'notice'], $this->levelsOf($backup));
+        $this->assertStringStartsWith('Backup not downloaded : ', (string) $this->logsOf($backup)[0][1]);
     }
 
     public function testUploadTagsWithKubeconfigNameOrDirect(): void

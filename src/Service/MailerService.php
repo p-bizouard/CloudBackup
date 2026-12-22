@@ -36,8 +36,7 @@ class MailerService
                     'backup_name' => $backup->getName(),
                     'failed_step' => $failedStep,
                     'consecutive_failures' => $consecutiveFailures,
-                    'entries' => $this->failureLogDigest->digest($backup),
-                    'max_entries' => FailureLogDigest::MAX_ENTRIES,
+                    'digest' => $this->failureLogDigest->digest($backup),
                 ]))
             ;
 

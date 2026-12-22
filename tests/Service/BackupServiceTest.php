@@ -10,6 +10,7 @@ use App\Backup\Process\ProcessExecutionException;
 use App\Backup\Process\ProcessOutcome;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
+use App\EventSubscriber\BackupSubscriber;
 use App\Repository\BackupRepository;
 use App\Service\BackupService;
 use App\Tests\Backup\Support\RecordsBackupLogs;
@@ -260,6 +261,9 @@ final class BackupServiceTest extends TestCase
     /** @var list<Backup> */
     private array $persisted = [];
 
+    /** @var list<array<string, mixed>> */
+    private array $contexts = [];
+
     /**
      * A workflow that allows the given transitions and records every applied one, with its backup.
      *
@@ -269,8 +273,9 @@ final class BackupServiceTest extends TestCase
     {
         $workflow = $this->createMock(WorkflowInterface::class);
         $workflow->method('can')->willReturnCallback(static fn (Backup $backup, string $transition): bool => \in_array($transition, $allowed, true));
-        $workflow->method('apply')->willReturnCallback(function (Backup $backup, string $transition) use ($explodingTransition, $explosion): Marking {
+        $workflow->method('apply')->willReturnCallback(function (Backup $backup, string $transition, array $context = []) use ($explodingTransition, $explosion): Marking {
             $this->applied[] = [$backup, $transition];
+            $this->contexts[] = $context;
             if ($transition === $explodingTransition) {
                 throw $explosion ?? new TransitionFailed(\sprintf('%s exploded', $transition));
             }
@@ -358,9 +363,10 @@ final class BackupServiceTest extends TestCase
     {
         $configuration = $this->dailyConfiguration();
 
-        $this->recordingService(null, ['start', 'failed'], 'start')->initBackup($configuration);
+        $this->recordingService(null, ['start', 'failed', 'upload'], 'start')->initBackup($configuration);
 
         $this->assertSame(['start', 'failed'], $this->appliedTransitions());
+        $this->assertSame([BackupSubscriber::FAILED_STEP_CONTEXT => 'start'], $this->contexts[1]);
         $this->assertCount(1, $this->persisted);
     }
 
@@ -402,7 +408,11 @@ final class BackupServiceTest extends TestCase
 
         $this->recordingService($stale, ['start'], logger: $this->recordingBackupLogger())->initBackup($configuration);
 
-        $this->assertSame([['warning', 'Backup still at step download from a previous day: marked as failed']], $this->logsOf($stale));
+        $this->assertSame([
+            ['notice', 'Resume backup with current state download'],
+            ['warning', 'Backup still at step download from a previous day: marked as failed'],
+        ], $this->logsOf($stale));
+        $this->assertSame([BackupSubscriber::FAILED_STEP_CONTEXT => 'download'], $this->contexts[0]);
     }
 
     public function testFailedProcessIsReportedWithoutRepeatingItsStderr(): void
@@ -415,6 +425,7 @@ final class BackupServiceTest extends TestCase
 
         $this->assertSame([['error', 'An error occured : Process failed (exit 1): rclone sync a b']], $this->logsOf($backup));
         $this->assertSame(['upload', 'failed'], $this->appliedTransitions());
+        $this->assertSame([BackupSubscriber::FAILED_STEP_CONTEXT => 'upload'], $this->contexts[1]);
     }
 
     public function testOtherExceptionIsReportedWithItsMessage(): void

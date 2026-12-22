@@ -7,6 +7,7 @@ use App\Backup\Process\ProcessExecutionException;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Entity\Log;
+use App\EventSubscriber\BackupSubscriber;
 use App\Repository\BackupRepository;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
@@ -41,7 +42,7 @@ final class BackupService
             $backup = new Backup();
             $backup->setBackupConfiguration($backupConfiguration);
         } elseif ('initialized' !== $backup->getCurrentPlace()) {
-            $this->backupLogger->debug($backup, \sprintf('Resume backup with current state %s', $backup->getCurrentPlace()));
+            $this->backupLogger->log($backup, Log::LOG_NOTICE, \sprintf('Resume backup with current state %s', $backup->getCurrentPlace()));
 
             $isStale = $backup->getCreatedAt()->format('Y-m-d') !== $now->format('Y-m-d')
                 && BackupConfiguration::PERIODICITY_DAILY === $backupConfiguration->getPeriodicity();
@@ -49,7 +50,7 @@ final class BackupService
             if ($isStale) {
                 $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Backup still at step %s from a previous day: marked as failed', $backup->getCurrentPlace()));
                 if ('failed' !== $backup->getCurrentPlace()) {
-                    $workflow->apply($backup, 'failed');
+                    $workflow->apply($backup, 'failed', [BackupSubscriber::FAILED_STEP_CONTEXT => $backup->getCurrentPlace()]);
                     $this->entityManager->persist($backup);
                     $this->entityManager->flush();
                 }
@@ -59,18 +60,8 @@ final class BackupService
             }
         }
 
-        try {
-            if ($workflow->can($backup, 'start')) {
-                $workflow->apply($backup, 'start');
-            }
-
-            if ($workflow->can($backup, 'upload')) {
-                $workflow->apply($backup, 'upload');
-            } elseif ($workflow->can($backup, 'dump')) {
-                $workflow->apply($backup, 'dump');
-            }
-        } catch (Exception $e) {
-            $this->failWorkflow($backup, $workflow, $e);
+        if ($this->applyEach($backup, $workflow, ['start'])) {
+            $this->applyEach($backup, $workflow, [$workflow->can($backup, 'upload') ? 'upload' : 'dump']);
         }
 
         $this->entityManager->persist($backup);
@@ -89,15 +80,7 @@ final class BackupService
 
         $this->backupLogger->debug($backup, \sprintf('call %s::%s. CurrentState : %s', self::class, __FUNCTION__, $backup->getCurrentPlace()));
 
-        try {
-            foreach (['download', 'upload', 'cleanup'] as $transition) {
-                if ($workflow->can($backup, $transition)) {
-                    $workflow->apply($backup, $transition);
-                }
-            }
-        } catch (Exception $e) {
-            $this->failWorkflow($backup, $workflow, $e);
-        }
+        $this->applyEach($backup, $workflow, ['download', 'upload', 'cleanup']);
 
         $this->entityManager->persist($backup);
         $this->entityManager->flush();
@@ -115,15 +98,7 @@ final class BackupService
 
         $this->backupLogger->debug($backup, \sprintf('call %s::%s. CurrentState : %s', self::class, __FUNCTION__, $backup->getCurrentPlace()));
 
-        try {
-            foreach (['health_check', 'forget', 'backuped'] as $transition) {
-                if ($workflow->can($backup, $transition)) {
-                    $workflow->apply($backup, $transition);
-                }
-            }
-        } catch (Exception $e) {
-            $this->failWorkflow($backup, $workflow, $e);
-        }
+        $this->applyEach($backup, $workflow, ['health_check', 'forget', 'backuped']);
 
         $this->entityManager->persist($backup);
         $this->entityManager->flush();
@@ -185,14 +160,35 @@ final class BackupService
         return $backup;
     }
 
-    private function failWorkflow(Backup $backup, WorkflowInterface $workflow, Exception $exception): void
+    /**
+     * @param list<string> $transitions
+     */
+    private function applyEach(Backup $backup, WorkflowInterface $workflow, array $transitions): bool
     {
-        // A failed process has already logged its stderr: repeating it would double the report.
+        foreach ($transitions as $transition) {
+            if (!$workflow->can($backup, $transition)) {
+                continue;
+            }
+
+            try {
+                $workflow->apply($backup, $transition);
+            } catch (Exception $exception) {
+                $this->failWorkflow($backup, $workflow, $exception, $transition);
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function failWorkflow(Backup $backup, WorkflowInterface $workflow, Exception $exception, string $failedStep): void
+    {
         $reason = $exception instanceof ProcessExecutionException ? $exception->summary : $exception->getMessage();
         $this->backupLogger->log($backup, Log::LOG_ERROR, \sprintf('An error occured : %s', $reason));
 
         if ($workflow->can($backup, 'failed')) {
-            $workflow->apply($backup, 'failed');
+            $workflow->apply($backup, 'failed', [BackupSubscriber::FAILED_STEP_CONTEXT => $failedStep]);
         }
     }
 }

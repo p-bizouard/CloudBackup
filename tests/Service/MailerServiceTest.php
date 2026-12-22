@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Backup\Reporting\FailureLogDigest;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Entity\Log;
@@ -83,6 +84,24 @@ final class MailerServiceTest extends TestCase
         $this->assertStringContainsString('Backup <strong>db-prod-2026-02-03</strong> failed.', $html);
         $this->assertStringNotContainsString('in a row', $html);
         $this->assertStringContainsString('No error or warning was logged', $html);
+    }
+
+    public function testSaysHowManyOlderEntriesWereLeftOutOnlyWhenSomeWere(): void
+    {
+        $atLimit = new Backup()->setBackupConfiguration(new BackupConfiguration()->setSlug('db-prod'));
+        $atLimit->setCreatedAt(new DateTimeImmutable('2026-02-03'));
+        for ($i = 1; $i <= FailureLogDigest::MAX_ENTRIES; ++$i) {
+            $atLimit->addLog(new Log()->setId($i)->setLevel(Log::LOG_WARNING)->setMessage('warning '.$i));
+        }
+
+        $this->assertStringNotContainsString('left out', (string) $this->send($atLimit, 'upload', 1)->getHtmlBody());
+
+        $atLimit->addLog(new Log()->setId(FailureLogDigest::MAX_ENTRIES + 1)->setLevel(Log::LOG_ERROR)->setMessage('disk full'));
+        $html = (string) $this->send($atLimit, 'upload', 1)->getHtmlBody();
+
+        $this->assertStringContainsString('Errors and warnings, oldest first (1 older left out) :', $html);
+        $this->assertStringNotContainsString('>warning 1</pre>', $html);
+        $this->assertStringContainsString('<pre style="color:red;white-space:pre-wrap">disk full</pre>', $html);
     }
 
     public function testLogsInsteadOfThrowingWhenSendingFails(): void

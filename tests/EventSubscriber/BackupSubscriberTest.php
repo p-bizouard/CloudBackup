@@ -23,6 +23,7 @@ use RuntimeException;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Workflow\Event\EnterEvent;
 use Symfony\Component\Workflow\Event\Event;
 use Symfony\Component\Workflow\Event\GuardEvent;
 use Symfony\Component\Workflow\Marking;
@@ -127,11 +128,25 @@ final class BackupSubscriberTest extends TestCase
         $repo = $this->createMock(BackupRepository::class);
         $repo->method('countFailedBackupsSinceLastSuccess')->willReturn(2);
 
+        $failedStep = 'upload';
+        $consecutiveFailures = 3;
         $mailer = $this->createMock(MailerService::class);
-        // Third failure in a row, leaving the step the failing transition started from.
-        $mailer->expects($this->once())->method('sendFailedBackupReport')->with($backup, 'download', 3);
+        $mailer->expects($this->once())->method('sendFailedBackupReport')->with($backup, $failedStep, $consecutiveFailures);
 
-        $this->buildSubscriber(mailer: $mailer, repository: $repo)->onFailed($this->buildEvent($backup));
+        $this->buildSubscriber(mailer: $mailer, repository: $repo)
+            ->onFailed($this->buildFailedEvent($backup, [BackupSubscriber::FAILED_STEP_CONTEXT => $failedStep]));
+    }
+
+    public function testOnFailedReportsNoStepWhenTheFailureCarriesNone(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL);
+        $backup->getBackupConfiguration()->setNotifyEvery(1);
+
+        $mailer = $this->createMock(MailerService::class);
+        $mailer->expects($this->once())->method('sendFailedBackupReport')->with($backup, null, 1);
+
+        $this->buildSubscriber(mailer: $mailer, repository: $this->createStub(BackupRepository::class))
+            ->onFailed($this->buildFailedEvent($backup));
     }
 
     public function testOnFailedSilentWhenNotifyEveryIsZero(): void
@@ -142,7 +157,7 @@ final class BackupSubscriberTest extends TestCase
         $mailer = $this->createMock(MailerService::class);
         $mailer->expects($this->never())->method('sendFailedBackupReport');
 
-        $this->buildSubscriber(mailer: $mailer)->onFailed($this->buildEvent($backup));
+        $this->buildSubscriber(mailer: $mailer)->onFailed($this->buildFailedEvent($backup));
     }
 
     public function testGuardStartBlocksWhenBeforeAllowedHour(): void
@@ -482,6 +497,20 @@ final class BackupSubscriberTest extends TestCase
             new Marking([$backup->getCurrentPlace() => 1]),
             new Transition('upload', 'download', 'upload'),
             $this->createMock(WorkflowInterface::class),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function buildFailedEvent(Backup $backup, array $context = []): EnterEvent
+    {
+        return new EnterEvent(
+            $backup,
+            new Marking([$backup->getCurrentPlace() => 1]),
+            new Transition('failed', 'download', 'failed'),
+            $this->createStub(WorkflowInterface::class),
+            $context,
         );
     }
 
