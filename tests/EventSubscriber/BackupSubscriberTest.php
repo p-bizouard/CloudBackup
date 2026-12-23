@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\EventSubscriber;
 
+use App\Backup\Workflow\BackupFailure;
 use App\Backup\Logging\BackupLogger;
+use App\Backup\Process\ProcessExecutionException;
+use App\Backup\Process\ProcessOutcome;
 use App\Backup\Source\BackupSourceInterface;
 use App\Backup\Source\BackupSourceRegistry;
 use App\Backup\Storage\ResticStorageBackend;
@@ -19,10 +22,10 @@ use App\Service\MailerService;
 use App\Tests\Backup\Support\RecordsBackupLogs;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use RuntimeException;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Symfony\Component\Workflow\Event\EnterEvent;
 use Symfony\Component\Workflow\Event\Event;
 use Symfony\Component\Workflow\Event\GuardEvent;
@@ -134,7 +137,7 @@ final class BackupSubscriberTest extends TestCase
         $mailer->expects($this->once())->method('sendFailedBackupReport')->with($backup, $failedStep, $consecutiveFailures);
 
         $this->buildSubscriber(mailer: $mailer, repository: $repo)
-            ->onFailed($this->buildFailedEvent($backup, [BackupSubscriber::FAILED_STEP_CONTEXT => $failedStep]));
+            ->onFailed($this->buildFailedEvent($backup, [BackupFailure::STEP_CONTEXT => $failedStep]));
     }
 
     public function testOnFailedReportsNoStepWhenTheFailureCarriesNone(): void
@@ -390,6 +393,18 @@ final class BackupSubscriberTest extends TestCase
         $this->assertFalse($complete->isBlocked());
         $this->assertTrue($failing->isBlocked());
         $this->assertContains(['error', 'Guard upload error : disk error'], $this->logsOf($backup));
+    }
+
+    public function testGuardUploadLogsAProcessFailureWithoutTheStderrTheSourceAlreadyLogged(): void
+    {
+        $backup = $this->buildBackup(Storage::TYPE_RESTIC, BackupConfiguration::TYPE_MYSQL);
+        $source = $this->sourceStub();
+        $source->method('isDownloadComplete')->willThrowException(new ProcessExecutionException(new ProcessOutcome(false, '', 'disk full', 2, 'mysqldump')));
+        $subscriber = $this->buildSubscriber(sourceRegistry: $this->sourceRegistryWith($source), logger: $this->recordingBackupLogger());
+
+        $subscriber->guardUpload($this->buildGuardEvent($backup));
+
+        $this->assertContains(['error', 'Guard upload error : Process failed (exit 2): mysqldump'], $this->logsOf($backup));
     }
 
     public function testGuardCleanupNeverBlocks(): void

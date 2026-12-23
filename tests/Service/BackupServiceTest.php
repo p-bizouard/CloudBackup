@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
-use RuntimeException;
+use App\Backup\Workflow\BackupFailure;
 use App\Backup\Logging\BackupLogger;
 use App\Backup\Process\ProcessExecutionException;
 use App\Backup\Process\ProcessOutcome;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
-use App\EventSubscriber\BackupSubscriber;
 use App\Repository\BackupRepository;
 use App\Service\BackupService;
 use App\Tests\Backup\Support\RecordsBackupLogs;
-use Doctrine\ORM\EntityManagerInterface;
 use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\Workflow\Marking;
 use Symfony\Component\Workflow\Registry;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -366,7 +366,7 @@ final class BackupServiceTest extends TestCase
         $this->recordingService(null, ['start', 'failed', 'upload'], 'start')->initBackup($configuration);
 
         $this->assertSame(['start', 'failed'], $this->appliedTransitions());
-        $this->assertSame([BackupSubscriber::FAILED_STEP_CONTEXT => 'start'], $this->contexts[1]);
+        $this->assertSame([BackupFailure::STEP_CONTEXT => 'start'], $this->contexts[1]);
         $this->assertCount(1, $this->persisted);
     }
 
@@ -391,6 +391,43 @@ final class BackupServiceTest extends TestCase
         $this->assertSame([$backup], $this->persisted);
     }
 
+    public function testPerformBackupFailsTheWorkflowWhenAGuardThrows(): void
+    {
+        $configuration = $this->dailyConfiguration();
+        $backup = new Backup()->setBackupConfiguration($configuration)->setCurrentPlace('dumped')->setCreatedAt(new DateTimeImmutable());
+
+        $workflow = $this->createMock(WorkflowInterface::class);
+        $workflow->method('can')->willReturnCallback(static function (Backup $backup, string $transition): bool {
+            if ('download' === $transition) {
+                throw new RuntimeException('No source supports this backup type');
+            }
+
+            return 'failed' === $transition;
+        });
+        $workflow->method('apply')->willReturnCallback(function (Backup $backup, string $transition, array $context = []): Marking {
+            $this->applied[] = [$backup, $transition];
+            $this->contexts[] = $context;
+
+            return new Marking([$transition => 1]);
+        });
+
+        $registry = $this->createMock(Registry::class);
+        $registry->method('get')->willReturn($workflow);
+        $repository = $this->createMock(BackupRepository::class);
+        $repository->method('findOneBy')->willReturn($backup);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('persist')->willReturnCallback(function (object $entity): void {
+            \assert($entity instanceof Backup);
+            $this->persisted[] = $entity;
+        });
+
+        new BackupService($em, $registry, $repository, $this->createMock(BackupLogger::class))->performBackup($configuration);
+
+        $this->assertSame(['failed'], $this->appliedTransitions());
+        $this->assertSame([BackupFailure::STEP_CONTEXT => 'download'], $this->contexts[0]);
+        $this->assertSame([$backup], $this->persisted);
+    }
+
     public function testApplyWorkflowAppliesAndPersists(): void
     {
         $backup = new Backup()->setBackupConfiguration($this->dailyConfiguration());
@@ -412,7 +449,7 @@ final class BackupServiceTest extends TestCase
             ['notice', 'Resume backup with current state download'],
             ['warning', 'Backup still at step download from a previous day: marked as failed'],
         ], $this->logsOf($stale));
-        $this->assertSame([BackupSubscriber::FAILED_STEP_CONTEXT => 'download'], $this->contexts[0]);
+        $this->assertSame([BackupFailure::STEP_CONTEXT => 'download'], $this->contexts[0]);
     }
 
     public function testFailedProcessIsReportedWithoutRepeatingItsStderr(): void
@@ -425,7 +462,7 @@ final class BackupServiceTest extends TestCase
 
         $this->assertSame([['error', 'An error occured : Process failed (exit 1): rclone sync a b']], $this->logsOf($backup));
         $this->assertSame(['upload', 'failed'], $this->appliedTransitions());
-        $this->assertSame([BackupSubscriber::FAILED_STEP_CONTEXT => 'upload'], $this->contexts[1]);
+        $this->assertSame([BackupFailure::STEP_CONTEXT => 'upload'], $this->contexts[1]);
     }
 
     public function testOtherExceptionIsReportedWithItsMessage(): void

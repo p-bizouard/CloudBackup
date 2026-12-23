@@ -2,9 +2,9 @@
 
 namespace App\Backup\Reporting;
 
+use App\Backup\Workflow\BackupFailure;
 use App\Entity\Backup;
 use App\Entity\Log;
-use App\EventSubscriber\BackupSubscriber;
 
 final class FailureLogDigest
 {
@@ -22,7 +22,7 @@ final class FailureLogDigest
         $entries = [];
         foreach ($this->chronologicalLogs($backup) as $log) {
             $level = (string) $log->getLevel();
-            if (!\in_array($level, self::REPORTED_LEVELS, true) || BackupSubscriber::FAILURE_LOG_MESSAGE === $log->getMessage()) {
+            if (!\in_array($level, self::REPORTED_LEVELS, true) || BackupFailure::LOG_MESSAGE === $log->getMessage()) {
                 continue;
             }
 

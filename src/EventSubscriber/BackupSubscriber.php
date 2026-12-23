@@ -3,9 +3,11 @@
 namespace App\EventSubscriber;
 
 use App\Backup\Logging\BackupLogger;
+use App\Backup\Process\ProcessExecutionException;
 use App\Backup\Source\BackupSourceInterface;
 use App\Backup\Source\BackupSourceRegistry;
 use App\Backup\Storage\StorageBackendRegistry;
+use App\Backup\Workflow\BackupFailure;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Entity\Log;
@@ -20,9 +22,6 @@ use Throwable;
 
 final class BackupSubscriber implements EventSubscriberInterface
 {
-    public const string FAILURE_LOG_MESSAGE = 'Backup failed';
-    public const string FAILED_STEP_CONTEXT = 'failed_step';
-
     public function __construct(
         private readonly BackupSourceRegistry $sourceRegistry,
         private readonly StorageBackendRegistry $storageRegistry,
@@ -99,7 +98,7 @@ final class BackupSubscriber implements EventSubscriberInterface
     public function onFailed(EnterEvent $event): void
     {
         $backup = $this->extractBackup($event);
-        $this->backupLogger->log($backup, Log::LOG_ERROR, self::FAILURE_LOG_MESSAGE);
+        $this->backupLogger->log($backup, Log::LOG_ERROR, BackupFailure::LOG_MESSAGE);
 
         $notifyEvery = $backup->getBackupConfiguration()->getNotifyEvery();
         if ($notifyEvery <= 0) {
@@ -108,7 +107,7 @@ final class BackupSubscriber implements EventSubscriberInterface
 
         $consecutiveFailures = $this->backupRepository->countFailedBackupsSinceLastSuccess($backup) + 1;
         if (0 === $consecutiveFailures % $notifyEvery) {
-            $failedStep = $event->getContext()[self::FAILED_STEP_CONTEXT] ?? null;
+            $failedStep = $event->getContext()[BackupFailure::STEP_CONTEXT] ?? null;
             $this->mailerService->sendFailedBackupReport($backup, $failedStep, $consecutiveFailures);
         }
     }
@@ -164,7 +163,7 @@ final class BackupSubscriber implements EventSubscriberInterface
                 $this->backupLogger->log($backup, Log::LOG_NOTICE, $message);
             }
         } catch (Exception $e) {
-            $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Guard download error : %s', $e->getMessage()));
+            $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Guard download error : %s', ProcessExecutionException::summaryOf($e)));
             $guardEvent->setBlocked(true, $e->getMessage());
         }
     }
@@ -181,7 +180,7 @@ final class BackupSubscriber implements EventSubscriberInterface
                 $this->backupLogger->log($backup, Log::LOG_WARNING, $message);
             }
         } catch (Exception $e) {
-            $this->backupLogger->log($backup, Log::LOG_ERROR, \sprintf('Guard upload error : %s', $e->getMessage()));
+            $this->backupLogger->log($backup, Log::LOG_ERROR, \sprintf('Guard upload error : %s', ProcessExecutionException::summaryOf($e)));
             $guardEvent->setBlocked(true, $e->getMessage());
         }
     }
@@ -199,7 +198,7 @@ final class BackupSubscriber implements EventSubscriberInterface
         try {
             $isCleaned = $source->isLocallyCleaned($backup);
         } catch (Throwable $e) {
-            $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Guard health check error : %s', $e->getMessage()));
+            $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Guard health check error : %s', ProcessExecutionException::summaryOf($e)));
             $guardEvent->setBlocked(true, $e->getMessage());
 
             return;
@@ -213,7 +212,7 @@ final class BackupSubscriber implements EventSubscriberInterface
             try {
                 $source->cleanupLocal($backup);
             } catch (Throwable $cleanupError) {
-                $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Retry cleanup failed: %s', $cleanupError->getMessage()));
+                $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Retry cleanup failed: %s', ProcessExecutionException::summaryOf($cleanupError)));
             }
         }
     }
@@ -243,7 +242,7 @@ final class BackupSubscriber implements EventSubscriberInterface
             $this->storageRegistry->forStorage($backup->getBackupConfiguration()->getStorage())
                 ->healthCheck($backup, true);
         } catch (Throwable $retryError) {
-            $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Retry health check failed: %s', $retryError->getMessage()));
+            $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Retry health check failed: %s', ProcessExecutionException::summaryOf($retryError)));
         }
     }
 

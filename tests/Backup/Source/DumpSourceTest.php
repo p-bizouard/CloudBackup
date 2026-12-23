@@ -248,6 +248,8 @@ final class DumpSourceTest extends TestCase
 
         $this->assertFalse($source->isDownloadComplete($backup->setSize(9)));
         $this->assertTrue($source->isDownloadComplete($backup->setSize(10)));
+        $this->assertSame(['warning', 'notice'], $this->levelsOf($backup));
+        $this->assertStringStartsWith('Backup not downloaded : ', (string) $this->logsOf($backup)[0][1]);
     }
 
     public function testUploadTagsDirectWhenThereIsNoHost(): void

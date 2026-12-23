@@ -56,6 +56,20 @@ final class LogRedactCommandTest extends KernelTestCase
         $this->assertStringContainsString('1 of 2 logs masked', $tester->getDisplay());
     }
 
+    public function testMasksTheKnownSecretsOfTheConfigurationWhereverTheyAppear(): void
+    {
+        $backup = BackupFactory::new()->create([
+            'backupConfiguration' => BackupConfigurationFactory::new()->mysql()->create([
+                'host' => HostFactory::new()->create(['password' => 'hunter22']),
+            ]),
+        ]);
+        $log = LogFactory::new()->create(['backup' => $backup, 'message' => 'Access denied for hunter22 on db']);
+
+        $this->assertSame(Command::SUCCESS, $this->tester()->execute([]));
+
+        $this->assertSame('Access denied for *** on db', $this->messageOf((int) $log->getId()));
+    }
+
     public function testDryRunCountsWithoutChangingAnything(): void
     {
         [$leaking] = $this->storedLogs();
