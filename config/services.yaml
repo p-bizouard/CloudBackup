@@ -7,6 +7,8 @@ parameters:
     cas_base_url: "%env(CAS_BASE_URL)%"
     cas_validate_url: "%cas_base_url%%env(CAS_VALIDATE_PATH)%"
     cas_login_url: "%cas_base_url%%env(CAS_LOGIN_PATH)%"
+    # Used by the router when DEFAULT_URI is not set (see config/packages/routing.yaml).
+    default_uri_fallback: "http://localhost"
 
 services:
     # default configuration for services in *this* file

@@ -18,6 +18,10 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -26,6 +30,20 @@ final class MailerServiceTest extends TestCase
     private function twig(): Environment
     {
         return new Environment(new FilesystemLoader(\dirname(__DIR__, 2).'/templates'), ['strict_variables' => true]);
+    }
+
+    private function urlGenerator(): UrlGenerator
+    {
+        $routes = new RouteCollection();
+        $routes->add('admin_dashboard_backup_detail', new Route('/backup/{entityId}'));
+        $routes->add('admin_dashboard_backup_configuration_detail', new Route('/backup-configuration/{entityId}'));
+
+        return new UrlGenerator($routes, RequestContext::fromUri('https://bkp.example.test'));
+    }
+
+    private function withId(object $entity, int $id): void
+    {
+        new \ReflectionProperty($entity, 'id')->setValue($entity, $id);
     }
 
     private function failedBackup(): Backup
@@ -48,7 +66,7 @@ final class MailerServiceTest extends TestCase
             $sent = $rawMessage;
         });
 
-        new MailerService('backup@example.test', ['ops@example.test', 'dev@example.test'], $mailer, new NullLogger(), $this->twig())
+        new MailerService('backup@example.test', ['ops@example.test', 'dev@example.test'], $mailer, new NullLogger(), $this->twig(), $this->urlGenerator())
             ->sendFailedBackupReport($backup, $failedStep, $consecutiveFailures);
 
         $this->assertInstanceOf(Email::class, $sent);
@@ -69,9 +87,34 @@ final class MailerServiceTest extends TestCase
         $this->assertStringContainsString('Backup <strong>db-prod-2026-02-03</strong> failed at step <strong>download</strong>.', $html);
         $this->assertStringContainsString('3 failed backups in a row', $html);
         $this->assertSame(1, substr_count($html, '<pre'));
-        $this->assertStringContainsString('>disk &lt;full&gt; (×2)</pre>', $html);
+        $this->assertMatchesRegularExpression('#<pre style="[^"]*border-left:4px solid \#dc2626;[^"]*">disk &lt;full&gt; \(×2\)</pre>#', $html);
         $this->assertStringNotContainsString('pg_dump', $html);
-        $this->assertStringNotContainsString('Backup failed', $html);
+        $this->assertStringNotContainsString('>Backup failed</pre>', $html);
+    }
+
+    public function testLinksToTheBackupAndItsConfigurationInTheAdmin(): void
+    {
+        $backup = $this->failedBackup();
+        $this->withId($backup, 42);
+        $configuration = $backup->getBackupConfiguration();
+        $this->assertNotNull($configuration);
+        $configuration->setName('Production database');
+        $this->withId($configuration, 7);
+
+        $html = (string) $this->send($backup, 'download', 1)->getHtmlBody();
+
+        $this->assertStringContainsString('<a href="https://bkp.example.test/backup/42"', $html);
+        $this->assertStringContainsString('>View the backup</a>', $html);
+        $this->assertStringContainsString('<a href="https://bkp.example.test/backup-configuration/7"', $html);
+        $this->assertStringContainsString('>View the configuration</a>', $html);
+        $this->assertStringContainsString('Production database', $html);
+    }
+
+    public function testOmitsTheLinksOfEntitiesNotYetSaved(): void
+    {
+        $html = (string) $this->send($this->failedBackup(), 'download', 1)->getHtmlBody();
+
+        $this->assertStringNotContainsString('<a href=', $html);
     }
 
     public function testFirstFailureWithoutStepOrErrorsSaysSo(): void
@@ -101,7 +144,8 @@ final class MailerServiceTest extends TestCase
 
         $this->assertStringContainsString('Errors and warnings, oldest first (1 older left out) :', $html);
         $this->assertStringNotContainsString('>warning 1</pre>', $html);
-        $this->assertStringContainsString('<pre style="color:red;white-space:pre-wrap">disk full</pre>', $html);
+        $this->assertMatchesRegularExpression('#<pre style="[^"]*\#dc2626[^"]*">disk full</pre>#', $html);
+        $this->assertMatchesRegularExpression('#<pre style="[^"]*\#d97706[^"]*">warning 2</pre>#', $html);
     }
 
     public function testLogsInsteadOfThrowingWhenSendingFails(): void
@@ -111,6 +155,6 @@ final class MailerServiceTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('error')->with('Cannot send email [SMTP down]');
 
-        new MailerService('backup@example.test', ['ops@example.test'], $mailer, $logger, $this->twig())->sendFailedBackupReport($this->failedBackup());
+        new MailerService('backup@example.test', ['ops@example.test'], $mailer, $logger, $this->twig(), $this->urlGenerator())->sendFailedBackupReport($this->failedBackup());
     }
 }

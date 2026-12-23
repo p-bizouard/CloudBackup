@@ -4,7 +4,8 @@ framework:
 
         # Configure how to generate URLs in non-HTTP contexts, such as CLI commands.
         # See https://symfony.com/doc/current/routing.html#generating-urls-in-commands
-        #default_uri: http://localhost
+        # Set DEFAULT_URI to the admin's public URL so the failure emails link to it.
+        default_uri: '%env(default:default_uri_fallback:DEFAULT_URI)%'
 
 when@prod:
     framework:
