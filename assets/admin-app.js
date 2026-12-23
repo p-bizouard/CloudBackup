@@ -1,4 +1,4 @@
-import "./styles/admin-app.scss";
+import "./styles/admin-app.css";
 import jQuery from "jquery";
 import filesize from "file-size";
 

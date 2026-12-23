@@ -52,9 +52,6 @@ Encore
 
     // enables and configure @babel/preset-env polyfills
 
-    // enables Sass/SCSS support
-    .enableSassLoader()
-
     // uncomment if you use TypeScript
     //.enableTypeScriptLoader()
 
