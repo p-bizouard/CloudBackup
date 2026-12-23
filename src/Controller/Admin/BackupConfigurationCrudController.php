@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\BackupConfiguration;
+use App\Entity\Storage;
 use Doctrine\Persistence\ManagerRegistry;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -87,15 +88,14 @@ class BackupConfigurationCrudController extends AbstractCrudController
                 return $return;
             }),
             BooleanField::new('enabled'),
-            IntegerField::new('keepDaily')
+            $this->forRetention(IntegerField::new('keepDaily'))
                 ->hideOnIndex()
                 ->setHelp(\sprintf('%s<br />%s',
                     'Restic: how many time do we keep daily backups (keep at least 7)',
                     'Rclone: how many time do we keep deleted or overwritten files (keep at least 180)',
                 )),
-            IntegerField::new('keepWeekly')
-                ->hideOnIndex()
-                ->addCssClass(\sprintf('backupConfigurationType-field %s', implode(' ', BackupConfiguration::getAvailableTypesExept([BackupConfiguration::TYPE_RCLONE])))),
+            $this->forRetention(IntegerField::new('keepWeekly'))
+                ->hideOnIndex(),
 
             IntegerField::new('notBefore')
                 ->hideOnIndex()
@@ -119,30 +119,24 @@ class BackupConfigurationCrudController extends AbstractCrudController
                     .'&bull; <b>Rclone</b>: full path including remote (e.g. <code>crypt:/backup</code>).<br />'
                     .'&bull; <b>Kopia</b>: value of <code>--prefix</code> on <code>kopia repository connect</code> (e.g. <code>kopia/namespace/</code>) &mdash; lets several configurations share a single Kopia repository on the same backend bucket; leave empty to use the prefix already encoded in the storage&apos;s connect arguments.'
                 ),
-            TextField::new('rcloneBackupDir')
+            $this->forTypes(TextField::new('rcloneBackupDir'), [BackupConfiguration::TYPE_RCLONE])
                 ->hideOnIndex()
-                ->addCssClass('backupConfigurationType-field rclone')
                 ->setHelp('Rclone backup directory. If valued, modified or deleted files will be moved to this directory instead of being deleted.'),
-            TextareaField::new('rcloneConfiguration')
+            $this->forTypes(TextareaField::new('rcloneConfiguration'), [BackupConfiguration::TYPE_RCLONE])
                 ->hideOnIndex()
-                ->addCssClass('backupConfigurationType-field rclone')
                 ->setHelp('See <a href="https://rclone.org/docs/">https://rclone.org/docs/</a> and paste your configuration here. It will be appended with the storage rclone configuration.'),
-            TextField::new('rcloneFlags')
+            $this->forTypes(TextField::new('rcloneFlags'), [BackupConfiguration::TYPE_RCLONE])
                 ->hideOnIndex()
-                ->addCssClass('backupConfigurationType-field rclone')
                 ->setHelp('Additional flags to pass to rclone sync command (--verbose, --ignore-errors, ...)'),
-            BooleanField::new('skipRcloneCheck')
+            $this->forTypes(BooleanField::new('skipRcloneCheck'), [BackupConfiguration::TYPE_RCLONE])
                 ->hideOnIndex()
                 ->renderAsSwitch(false)
-                ->addCssClass('backupConfigurationType-field rclone')
                 ->setHelp('Skip rclone check/cryptcheck during health check. Size verification (rclone size + minimum size) still runs.'),
-            TextField::new('resticCheckTags')
+            $this->forTypes(TextField::new('resticCheckTags'), [BackupConfiguration::TYPE_READ_RESTIC])
                 ->hideOnIndex()
-                ->addCssClass(\sprintf('backupConfigurationType-field %s', BackupConfiguration::TYPE_READ_RESTIC))
                 ->setHelp('Filter restic snapshot with provided tags. Usefull to check specific Velero volume'),
-            TextField::new('kopiaCheckTags')
+            $this->forTypes(TextField::new('kopiaCheckTags'), [BackupConfiguration::TYPE_READ_KOPIA])
                 ->hideOnIndex()
-                ->addCssClass(\sprintf('backupConfigurationType-field %s', BackupConfiguration::TYPE_READ_KOPIA))
                 ->setHelp(
                     'Filter kopia snapshots by tag.<br />'
                     .'Format: one or more <code>key:value</code> pairs separated by spaces.<br />'
@@ -152,20 +146,17 @@ class BackupConfigurationCrudController extends AbstractCrudController
                     .'Leave empty to monitor all snapshots in the repository.'
                 ),
 
-            AssociationField::new('kubeconfig')
+            $this->forTypes(AssociationField::new('kubeconfig'), [BackupConfiguration::TYPE_KUBECONFIG])
                 ->setRequired(false)
                 ->hideOnIndex()
-                ->addCssClass('backupConfigurationType-field kubeconfig')
                 ->setHelp('kubeconfig to backup or to execute remote command'),
 
-            TextField::new('kubeNamespace')
+            $this->forTypes(TextField::new('kubeNamespace'), [BackupConfiguration::TYPE_KUBECONFIG])
                 ->hideOnIndex()
-                ->addCssClass(\sprintf('backupConfigurationType-field %s', BackupConfiguration::TYPE_KUBECONFIG))
                 ->setHelp('Kubeconfig namespace'),
 
-            TextField::new('kubeResource')
+            $this->forTypes(TextField::new('kubeResource'), [BackupConfiguration::TYPE_KUBECONFIG])
                 ->hideOnIndex()
-                ->addCssClass(\sprintf('backupConfigurationType-field %s', BackupConfiguration::TYPE_KUBECONFIG))
                 ->setHelp('Kubeconfig resource (pod/nginx, deployment/back, ...)'),
 
             FormField::addFieldset('Backup source')
@@ -176,48 +167,122 @@ class BackupConfigurationCrudController extends AbstractCrudController
                 ->setTemplatePath('admin/fields/backupBadge.html.twig')
                 ->onlyOnIndex(),
 
-            AssociationField::new('osInstance')
+            $this->forTypes(AssociationField::new('osInstance'), [BackupConfiguration::TYPE_OS_INSTANCE])
                 ->hideOnIndex()
-                ->addCssClass('backupConfigurationType-field os-instance')
                 ->setHelp('Openstack Instance to backup'),
 
-            AssociationField::new('host')
+            $this->forTypes(AssociationField::new('host'), [
+                BackupConfiguration::TYPE_POSTGRESQL,
+                BackupConfiguration::TYPE_MYSQL,
+                BackupConfiguration::TYPE_SQL_SERVER,
+                BackupConfiguration::TYPE_SSH_RESTIC,
+                BackupConfiguration::TYPE_SSHFS,
+                BackupConfiguration::TYPE_SSH_CMD,
+                BackupConfiguration::TYPE_SFTP,
+            ])
                 ->setRequired(false)
                 ->hideOnIndex()
-                ->addCssClass('backupConfigurationType-field postgresql mysql ssh-restic sshfs ssh-cmd sftp')
                 ->setHelp('Host to backup or to execute remote command'),
 
-            TextField::new('dumpCommand')
+            $this->forTypes(TextField::new('dumpCommand'), [
+                BackupConfiguration::TYPE_POSTGRESQL,
+                BackupConfiguration::TYPE_MYSQL,
+                BackupConfiguration::TYPE_SQL_SERVER,
+                BackupConfiguration::TYPE_SSHFS,
+                BackupConfiguration::TYPE_SSH_CMD,
+                BackupConfiguration::TYPE_KUBECONFIG,
+            ])
                 ->hideOnIndex()
-                ->addCssClass('blur-input backupConfigurationType-field postgresql mysql ssh-restic sshfs ssh-cmd sftp kubeconfig')
+                ->addCssClass('blur-input')
                 ->setHelp('MySQL/PostgreSQL dump command, or SSHFS options'),
 
-            TextField::new('remoteCleanCommand')
+            $this->forTypes(TextField::new('remoteCleanCommand'), [BackupConfiguration::TYPE_SSH_CMD])
                 ->hideOnIndex()
-                ->addCssClass('blur-input backupConfigurationType-field ssh-cmd')
+                ->addCssClass('blur-input')
                 ->setHelp('Command to clean the remote host after backup'),
 
-            TextField::new('stdErrIgnore')
+            $this->forTypes(TextField::new('stdErrIgnore'), [BackupConfiguration::TYPE_RCLONE])
                 ->hideOnIndex()
-                ->addCssClass('backupConfigurationStorage-field rclone')
                 ->setHelp('Regex to ignore errors in stderr. If all lines are ignored, the backup will be considered as successful'),
 
-            TextField::new('customExtension')
+            $this->forTypes(TextField::new('customExtension'), [
+                BackupConfiguration::TYPE_OS_INSTANCE,
+                BackupConfiguration::TYPE_POSTGRESQL,
+                BackupConfiguration::TYPE_MYSQL,
+                BackupConfiguration::TYPE_SQL_SERVER,
+                BackupConfiguration::TYPE_SSH_CMD,
+                BackupConfiguration::TYPE_KUBECONFIG,
+            ])
                 ->hideOnIndex()
-                ->setHelp('Suffix the backup with custom extension')
-                ->addCssClass('backupConfigurationType-field os-instance postgresql mysql sql-server ssh-cmd'),
+                ->setHelp('Suffix the backup with custom extension'),
 
-            TextField::new('remotePath')
+            $this->forTypes(TextField::new('remotePath'), [
+                BackupConfiguration::TYPE_SSH_RESTIC,
+                BackupConfiguration::TYPE_SSHFS,
+                BackupConfiguration::TYPE_SFTP,
+                BackupConfiguration::TYPE_RCLONE,
+            ])
                 ->hideOnIndex()
-                ->addCssClass('backupConfigurationType-field ssh-restic sshfs sftp rclone')
                 ->setHelp('Folder to backup'),
 
-            IntegerField::new('minimumBackupSize')
+            $this->forTypes(IntegerField::new('minimumBackupSize'), BackupConfiguration::getAvailableTypes())
                 ->setTemplatePath('admin/fields/humanizedFilesize.html.twig')
                 ->hideOnIndex()
-                ->addCssClass(\sprintf('backupConfigurationType-field %s', implode(' ', BackupConfiguration::getAvailableTypes())))
                 ->setHelp('Minimal size of the backup (in bytes)'),
         ];
+    }
+
+    /**
+     * Restricts a field to the backup types that read it: the form shows it only for those
+     * types (see assets/admin-app.js) and the detail page hides it for the others.
+     *
+     * @template T of AssociationField|BooleanField|IntegerField|TextareaField|TextField
+     *
+     * @param T            $field
+     * @param list<string> $types
+     *
+     * @return T
+     */
+    private function forTypes(AssociationField|BooleanField|IntegerField|TextareaField|TextField $field, array $types): AssociationField|BooleanField|IntegerField|TextareaField|TextField
+    {
+        $field->addCssClass(\sprintf('backupConfigurationType-field %s', implode(' ', $types)));
+
+        $configuration = $this->getDisplayedConfiguration();
+        if ($configuration instanceof BackupConfiguration && !\in_array($configuration->getType(), $types, true)) {
+            $field->hideOnDetail();
+        }
+
+        return $field;
+    }
+
+    /**
+     * Retention is applied by the restic (forget) and rclone (backup dir cleanup) storages;
+     * kopia retention is configured server-side, so the detail page hides it there.
+     */
+    private function forRetention(IntegerField $field): IntegerField
+    {
+        $storage = $this->getDisplayedConfiguration()?->getStorage();
+        if ($storage instanceof Storage && $storage->isKopia()) {
+            $field->hideOnDetail();
+        }
+
+        return $field;
+    }
+
+    /**
+     * The configuration shown on the detail page; null on the other pages, where the
+     * instance is either absent (index) or still being filled in (new, edit).
+     */
+    private function getDisplayedConfiguration(): ?BackupConfiguration
+    {
+        $context = $this->getContext();
+        if (Crud::PAGE_DETAIL !== $context?->getCrud()?->getCurrentPage()) {
+            return null;
+        }
+
+        $instance = $context->getEntity()->getInstance();
+
+        return $instance instanceof BackupConfiguration ? $instance : null;
     }
 
     /**
