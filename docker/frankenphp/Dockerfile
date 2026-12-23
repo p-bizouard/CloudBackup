@@ -3,9 +3,9 @@ ARG NODE_ENV=dev
 ENV NODE_ENV=dev
 
 WORKDIR /app
-ENV PATH /app/node_modules/.bin:$PATH
+ENV PATH=/app/node_modules/.bin:$PATH
 
-ENTRYPOINT  ["/bin/sh", "-c"]
+ENTRYPOINT ["/bin/sh", "-c"]
 
 # Install on launch, build to produce entrypoints and manifest.json, then watch for changes
 CMD ["npm install && npm run build && npm run watch"]
@@ -113,7 +113,8 @@ RUN install-php-extensions \
     mbstring \
     bcmath \
     sockets \
-    redis
+    # phpredis 6.4.0 fails to configure (php_phpser_api.h not found): stay on 6.3 until the installer handles it
+    redis-6.3.0
 
 RUN echo "user:user:${USER:-1000}:${USER:-1000}:Dev user:/:/sbin/nologin" >> /etc/passwd \
     && mkdir /.ssh /.cache \

@@ -50,19 +50,19 @@ services:
 
     redis:
         container_name: cloudbkp-redis
-        image: redis:7-alpine
+        image: redis:8-alpine
         restart: on-failure
         command: redis-server --requirepass ${REDIS_PASSWORD:-redis_password} --appendonly yes
         ports:
             - "${REDIS_PORT:-6379}:6379"
 
-    mailhog:
-        container_name: cloudbkp-mailhog
-        image: mailhog/mailhog:latest
+    mailpit:
+        container_name: cloudbkp-mailpit
+        image: axllent/mailpit:latest
         restart: on-failure
         ports:
-            - "${MAILHOG_PORT_SMTP:-1025}:1025"
-            - "${MAILHOG_PORT_HTTP:-8025}:8025"
+            - "${MAILPIT_PORT_SMTP:-1025}:1025"
+            - "${MAILPIT_PORT_HTTP:-8025}:8025"
 
     assets:
         container_name: cloudbkp-assets

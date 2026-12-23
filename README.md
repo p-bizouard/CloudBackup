@@ -30,7 +30,7 @@ The dashboard show all backup statuses, and provide the restic commands to downl
 ## Requirements
 
 -   Git
--   Docker / docker-compose
+-   Docker / Docker Compose v2
 
 ## Local installation - execute once
 
@@ -51,9 +51,9 @@ cp -f .env .env.local
 -   Create database and load fixtures:
 
 ```shell
-docker-compose exec php bin/console doctrine:database:create
-docker-compose exec php bin/console doctrine:migrations:migrate
-docker-compose exec php bin/console hautelook:fixtures:load --env=dev
+docker compose exec php bin/console doctrine:database:create
+docker compose exec php bin/console doctrine:migrations:migrate
+docker compose exec php bin/console hautelook:fixtures:load --env=dev
 ```
 
 ## Production environment variables
@@ -77,14 +77,14 @@ Run `bin/console app:logs:redact` once after upgrading to mask the credentials o
 
 ### Access to your containers
 
--   Mailhog : http://localhost:8025/
+-   Mailpit : http://localhost:8025/
 -   phpPgAdmin : http://localhost:9080/
 -   Webapp : http://localhost/
 
 ### Start backups
 
 ```shell
-docker-compose exec php bin/console app:backup:start
+docker compose exec php bin/console app:backup:start
 ```
 
 ### Useful commands - Symfony with docker cheatsheet
@@ -94,5 +94,5 @@ See the [Symfony with docker cheatsheet](doc/symfony-docker.md)
 ### To update graph in README.md
 
 ```
-docker-compose run php bash -c "bin/console workflow:dump backup | dot -Tsvg -o doc/graph.svg"
+docker compose run php bash -c "bin/console workflow:dump backup | dot -Tsvg -o doc/graph.svg"
 ```

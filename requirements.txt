@@ -1,3 +1,0 @@
-python-keystoneclient
-python-swiftclient
-python-openstackclient
