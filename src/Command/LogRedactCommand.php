@@ -6,6 +6,7 @@ use App\Backup\Logging\SecretRedactor;
 use App\Entity\BackupConfiguration;
 use App\Entity\Log;
 use Doctrine\ORM\EntityManagerInterface;
+use SortDirection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -47,7 +48,7 @@ class LogRedactCommand extends Command
             ->from(Log::class, 'log')
             ->leftJoin('log.backup', 'backup')
             ->leftJoin('backup.backupConfiguration', 'configuration')
-            ->orderBy('log.id', 'ASC')
+            ->orderBy('log.id', SortDirection::Ascending)
             ->getQuery();
 
         $scanned = 0;

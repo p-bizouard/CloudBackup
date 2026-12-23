@@ -25,7 +25,7 @@ class OSInstanceRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('i')
             ->andWhere('i.exampleField = :val')
             ->setParameter('val', $value)
-            ->orderBy('i.id', 'ASC')
+            ->orderBy('i.id', \SortDirection::Ascending)
             ->setMaxResults(10)
             ->getQuery()
             ->getResult()

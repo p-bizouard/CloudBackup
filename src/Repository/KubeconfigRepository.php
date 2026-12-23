@@ -25,7 +25,7 @@ class KubeconfigRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('h')
             ->andWhere('h.exampleField = :val')
             ->setParameter('val', $value)
-            ->orderBy('h.id', 'ASC')
+            ->orderBy('h.id', \SortDirection::Ascending)
             ->setMaxResults(10)
             ->getQuery()
             ->getResult()
