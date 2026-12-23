@@ -6,6 +6,7 @@ use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<BackupConfiguration>
@@ -35,8 +36,8 @@ class BackupConfigurationRepository extends ServiceEntityRepository
                 'b.id IS NULL',
                 'b.id = ('.$sub->getDQL().')'
             ))
-            ->orderBy('bc.type', 'ASC')
-            ->addOrderBy('bc.name', 'ASC');
+            ->orderBy('bc.type', SortDirection::Ascending)
+            ->addOrderBy('bc.name', SortDirection::Ascending);
 
         return $qb->getQuery()->getResult();
     }
@@ -50,7 +51,7 @@ class BackupConfigurationRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('b')
             ->andWhere('b.exampleField = :val')
             ->setParameter('val', $value)
-            ->orderBy('b.id', 'ASC')
+            ->orderBy('b.id', SortDirection::Ascending)
             ->setMaxResults(10)
             ->getQuery()
             ->getResult()

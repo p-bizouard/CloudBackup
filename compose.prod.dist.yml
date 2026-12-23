@@ -18,6 +18,6 @@ services:
             - "${HTTPS_PORT:-3000}:443"
     redis:
         container_name: redis
-        image: redis:7-alpine
+        image: redis:8-alpine
         restart: on-failure
         command: redis-server --requirepass ${REDIS_PASSWORD:-redis_password} --appendonly yes

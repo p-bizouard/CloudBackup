@@ -10,7 +10,7 @@ image:
     # Overrides the image tag whose default is the chart appVersion.
     tag: ""
     redis:
-        tag: 6-alpine
+        tag: 8-alpine
         password: password
 
 postgres:

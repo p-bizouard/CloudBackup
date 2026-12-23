@@ -6,6 +6,7 @@ use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Backup>
@@ -27,7 +28,7 @@ class BackupRepository extends ServiceEntityRepository
             ->where("b.currentPlace = 'backuped'")
             ->andWhere('b.backupConfiguration = :backupConfiguration')
             ->setParameter('backupConfiguration', $backup->getBackupConfiguration())
-            ->orderBy('b.id', 'DESC')
+            ->orderBy('b.id', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -55,7 +56,7 @@ class BackupRepository extends ServiceEntityRepository
             ->where("b.currentPlace = 'backuped'")
             ->andWhere('b.backupConfiguration = :backupConfiguration')
             ->setParameter('backupConfiguration', $backupConfiguration)
-            ->orderBy('b.id', 'DESC')
+            ->orderBy('b.id', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -70,7 +71,7 @@ class BackupRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('b')
             ->andWhere('b.exampleField = :val')
             ->setParameter('val', $value)
-            ->orderBy('b.id', 'ASC')
+            ->orderBy('b.id', SortDirection::Ascending)
             ->setMaxResults(10)
             ->getQuery()
             ->getResult()
