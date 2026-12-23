@@ -142,7 +142,7 @@ final class MailerServiceTest extends TestCase
         $atLimit->addLog(new Log()->setId(FailureLogDigest::MAX_ENTRIES + 1)->setLevel(Log::LOG_ERROR)->setMessage('disk full'));
         $html = (string) $this->send($atLimit, 'upload', 1)->getHtmlBody();
 
-        $this->assertStringContainsString('Errors and warnings, oldest first (1 older left out) :', $html);
+        $this->assertStringContainsString('Errors and warnings, oldest first (1 older left out):', $html);
         $this->assertStringNotContainsString('>warning 1</pre>', $html);
         $this->assertMatchesRegularExpression('#<pre style="[^"]*\#dc2626[^"]*">disk full</pre>#', $html);
         $this->assertMatchesRegularExpression('#<pre style="[^"]*\#d97706[^"]*">warning 2</pre>#', $html);

@@ -4,10 +4,10 @@ namespace App\Service;
 
 use App\Backup\Logging\BackupLogger;
 use App\Backup\Process\ProcessExecutionException;
+use App\Backup\Workflow\BackupFailure;
 use App\Entity\Backup;
 use App\Entity\BackupConfiguration;
 use App\Entity\Log;
-use App\EventSubscriber\BackupSubscriber;
 use App\Repository\BackupRepository;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
@@ -50,7 +50,7 @@ final class BackupService
             if ($isStale) {
                 $this->backupLogger->log($backup, Log::LOG_WARNING, \sprintf('Backup still at step %s from a previous day: marked as failed', $backup->getCurrentPlace()));
                 if ('failed' !== $backup->getCurrentPlace()) {
-                    $workflow->apply($backup, 'failed', [BackupSubscriber::FAILED_STEP_CONTEXT => $backup->getCurrentPlace()]);
+                    $workflow->apply($backup, 'failed', [BackupFailure::STEP_CONTEXT => $backup->getCurrentPlace()]);
                     $this->entityManager->persist($backup);
                     $this->entityManager->flush();
                 }
@@ -61,7 +61,7 @@ final class BackupService
         }
 
         if ($this->applyEach($backup, $workflow, ['start'])) {
-            $this->applyEach($backup, $workflow, [$workflow->can($backup, 'upload') ? 'upload' : 'dump']);
+            $this->applyFirstPossible($backup, $workflow, ['upload', 'dump']);
         }
 
         $this->entityManager->persist($backup);
@@ -166,15 +166,7 @@ final class BackupService
     private function applyEach(Backup $backup, WorkflowInterface $workflow, array $transitions): bool
     {
         foreach ($transitions as $transition) {
-            if (!$workflow->can($backup, $transition)) {
-                continue;
-            }
-
-            try {
-                $workflow->apply($backup, $transition);
-            } catch (Exception $exception) {
-                $this->failWorkflow($backup, $workflow, $exception, $transition);
-
+            if (null === $this->tryApply($backup, $workflow, $transition)) {
                 return false;
             }
         }
@@ -182,13 +174,44 @@ final class BackupService
         return true;
     }
 
+    /**
+     * @param list<string> $transitions
+     */
+    private function applyFirstPossible(Backup $backup, WorkflowInterface $workflow, array $transitions): void
+    {
+        foreach ($transitions as $transition) {
+            if (false !== $this->tryApply($backup, $workflow, $transition)) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * @return bool|null true when applied, false when not possible, null when it failed
+     */
+    private function tryApply(Backup $backup, WorkflowInterface $workflow, string $transition): ?bool
+    {
+        try {
+            if (!$workflow->can($backup, $transition)) {
+                return false;
+            }
+
+            $workflow->apply($backup, $transition);
+
+            return true;
+        } catch (Exception $exception) {
+            $this->failWorkflow($backup, $workflow, $exception, $transition);
+
+            return null;
+        }
+    }
+
     private function failWorkflow(Backup $backup, WorkflowInterface $workflow, Exception $exception, string $failedStep): void
     {
-        $reason = $exception instanceof ProcessExecutionException ? $exception->summary : $exception->getMessage();
-        $this->backupLogger->log($backup, Log::LOG_ERROR, \sprintf('An error occured : %s', $reason));
+        $this->backupLogger->log($backup, Log::LOG_ERROR, \sprintf('An error occured : %s', ProcessExecutionException::summaryOf($exception)));
 
         if ($workflow->can($backup, 'failed')) {
-            $workflow->apply($backup, 'failed', [BackupSubscriber::FAILED_STEP_CONTEXT => $failedStep]);
+            $workflow->apply($backup, 'failed', [BackupFailure::STEP_CONTEXT => $failedStep]);
         }
     }
 }

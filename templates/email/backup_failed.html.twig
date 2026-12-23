@@ -15,8 +15,8 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;background-color:#ffffff;border-radius:8px;overflow:hidden;font-family:{{ font }};color:#111827;">
                 <tr>
                     <td style="background-color:#b91c1c;padding:20px 28px;">
-                        <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#fecaca;">CloudBackup</div>
-                        <div style="font-size:20px;font-weight:bold;color:#ffffff;margin-top:4px;">Backup failed</div>
+                        <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#fee2e2;">CloudBackup</div>
+                        <h1 style="margin:4px 0 0;font-size:20px;font-weight:bold;line-height:1.3;color:#ffffff;">Backup failed</h1>
                     </td>
                 </tr>
                 <tr>
@@ -68,7 +68,7 @@
                         {% if digest.entries is empty %}
                             <p style="margin:0;color:#4b5563;">No error or warning was logged: see the backup in the admin for its full logs.</p>
                         {% else %}
-                            <p style="margin:0 0 8px;font-weight:bold;">Errors and warnings, oldest first{% if digest.omitted > 0 %} ({{ digest.omitted }} older left out){% endif %} :</p>
+                            <p style="margin:0 0 8px;font-weight:bold;">Errors and warnings, oldest first{% if digest.omitted > 0 %} ({{ digest.omitted }} older left out){% endif %}:</p>
                             {% for entry in digest.entries %}
                                 {% set is_error = entry.level == error_level %}
                                 <pre style="margin:0 0 6px;padding:8px 12px;font-family:{{ mono }};font-size:12px;white-space:pre-wrap;word-break:break-word;border-radius:4px;border-left:4px solid {{ is_error ? '#dc2626' : '#d97706' }};background-color:{{ is_error ? '#fef2f2' : '#fffbeb' }};color:{{ is_error ? '#991b1b' : '#92400e' }};">
@@ -80,7 +80,7 @@
                     </td>
                 </tr>
                 <tr>
-                    <td style="padding:14px 28px;background-color:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#9ca3af;">
+                    <td style="padding:14px 28px;background-color:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">
                         Sent by CloudBackup after a failed run.
                     </td>
                 </tr>

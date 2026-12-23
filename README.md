@@ -56,6 +56,17 @@ docker-compose exec php bin/console doctrine:migrations:migrate
 docker-compose exec php bin/console hautelook:fixtures:load --env=dev
 ```
 
+## Production environment variables
+
+On top of the database, mailer and CAS settings, set:
+
+| Variable | Purpose |
+|---|---|
+| `DEFAULT_URI` | Public URL of the admin (e.g. `https://backup.example.org`). The failure emails are sent from the cron job, with no HTTP request, and link to the backup and its configuration from this URL. Unset, the links point to `http://localhost`. |
+| `SYMFONY_TRUSTED_HOSTS` | Regex of the admin's host names (e.g. `^backup\.example\.org$`). A backup started from the admin builds the email links from the request's host: this keeps a forged `Host` or `X-Forwarded-Host` header out of them. |
+
+Run `bin/console app:logs:redact` once after upgrading to mask the credentials of logs stored before the redaction existed (`--dry-run` counts them first). It can be run again safely if it stops halfway.
+
 ## Development environment
 
 ### Launch the development environment
